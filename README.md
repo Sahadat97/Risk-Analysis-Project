@@ -86,8 +86,6 @@ The deliverables are not stored in the repository; the build command above creat
 | --- | --- |
 | `reports/DE/summary.md` | Check status and the findings of every module |
 | `reports/DE/<module>/` | Results, tables, charts and cleaning log for one module |
-| `reports/DE/deliverables/` | Word report, Excel workbook, 10-slide deck |
-| `reports/DE/deliverables/powerbi/` | CSV tables and a step-by-step guide (`POWERBI_GUIDE.md`) |
 
 ## Project layout
 
@@ -96,7 +94,6 @@ The deliverables are not stored in the repository; the build command above creat
 | `config/` | One YAML file per country: paths, column names, fuel labels, rules, check limits, module settings |
 | `src/pipeline/` | Config and data loading, validation, data quality log |
 | `src/modules/` | One package per risk module |
-| `src/deliverables/` | Builders for the report, workbook, slides and Power BI tables |
 | `dashboard/` | Streamlit app |
 | `tests/` | pytest suite, with a GitHub Actions workflow in `.github/` |
 | `runbook/` | How to add a country |
@@ -119,7 +116,6 @@ names, and a test enforces this.
 - Running cost, CO2, range and charge time (FuelEconomy.gov was down for maintenance).
 - Registration shares by country (no bulk download confirmed).
 - SAS, real European maintenance costs, real lease residual outcomes.
-- The Power BI tables and guide have not been tried in Power BI, and no `.pbix` file is provided.
 
 ## Data and licences
 
