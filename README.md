@@ -21,6 +21,22 @@ Germany configuration (`config/DE.yaml`). Read each result with its limit.
 
 Full findings with caveats are in `reports/DE/summary.md`.
 
+## Dashboard
+
+**[Open the dashboard → http://localhost:8501](http://localhost:8501)**
+
+Explore the results yourself: pick a make, fuel type or vehicle age and see how asking prices and
+value ranges change, then look through service risk, insurance loss and the electric versus
+combustion comparison.
+
+The link works only on your own computer while the dashboard is running. There is no hosted
+version, because the data is not included in this repository. After following
+[Getting started](#getting-started) and running every module, start it with:
+
+```bash
+streamlit run dashboard/app.py --server.address localhost
+```
+
 ## Modules
 
 | # | Module | What it does |
