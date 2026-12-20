@@ -23,7 +23,7 @@ Full findings with caveats are in `reports/DE/summary.md`.
 
 ## Dashboard
 
-**[Open the dashboard → http://localhost:8501](http://localhost:8501)**
+**[📊 FleetRisk Lab Dashboard](http://localhost:8501)**
 
 Explore the results yourself: pick a make, fuel type or vehicle age and see how asking prices and
 value ranges change, then look through service risk, insurance loss and the electric versus
@@ -78,12 +78,6 @@ Check the data and run every module (several minutes):
 python -m src.run --country DE
 ```
 
-Build the workbook, report, slides and Power BI tables:
-
-```bash
-python -m src.deliverables.build --country DE
-```
-
 Open the dashboard on this computer only:
 
 ```bash
@@ -95,8 +89,6 @@ its own with `python -m src.modules.<name>.run --country DE`, where `<name>` is
 `residual_value`, `service_risk`, `insurance` or `powertrain`.
 
 ## Outputs
-
-The deliverables are not stored in the repository; the build command above creates them.
 
 | Path | Holds |
 | --- | --- |
