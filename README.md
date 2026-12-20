@@ -2,7 +2,8 @@
 
 A risk analytics toolkit for a used-car and fleet portfolio: residual value, service risk,
 self-funded insurance and electric versus combustion vehicles, run from one configuration file
-per country.
+per country. Three AI stages on top use a local language model to read free text, answer
+questions from documents with sources, and drive the dashboard as a tool-using agent.
 
 This is a personal portfolio project built **only on public data**. It demonstrates method;
 none of the figures is an estimate for a real lessor's portfolio.
@@ -21,13 +22,36 @@ Germany configuration (`config/DE.yaml`). Read each result with its limit.
 
 Full findings with caveats are in `reports/DE/summary.md`.
 
+## AI extension: LLM, RAG and agent
+
+All three stages run a local model (`qwen3:8b` through [Ollama](https://ollama.com)), so no data
+leaves the computer. Each stage is measured against a simple baseline and has its own write-up.
+
+| Stage | Question | Result | Limit |
+| --- | --- | --- | --- |
+| 1A. Extraction from listing text | Does an LLM read trim, drive and warranty from advert headlines better than keyword rules? | Not clearly (e.g. trim 55% vs rules 60%); about 7.5 days for all listings vs seconds. Extracted fields barely lower price error (rules on all listings: −0.22 points) | 200 labels written by an AI assistant, not checked by a person |
+| 1B. Extraction from complaint text | What does complaint text show that NHTSA's codes miss? | 8% of electric-model complaints (5 of 60) concern the drive battery or charging; the codes flag 1 of 3,881 | Small labelled set; rules written after reading it |
+| 2. Question answering with sources (RAG) | Can questions be answered from 63,534 reports, recalls and complaints, with sources? | Right document in the top 5 for 75% of questions (keyword search alone 53%). Quote, number and second-model checks cut wrong answers from 23% to 12% on 40 new questions, withholding 7 right answers | Questions written by an AI assistant; small test sets |
+| 3. Agent over the dashboard | Can an agent change the dashboard and answer from the results? | Always right on filter changes and listing numbers. Sending the model back once when it answers without a tool raised right answers on 25 new tasks from 11 to 17, but tripled the time per task (3.3 to 9.5 s) and once caused an unrequested filter reset | 25 tasks per set, written by an AI assistant; answers also read by hand |
+
+Write-ups: `reports/DE/extraction/findings.md`, `findings_complaints.md`, `reports/DE/rag/findings.md`
+and `reports/DE/agent/findings.md`.
+
+**How it is run (LLMOps).** Prompts are versioned in `config/extraction/`, `config/rag/` and
+`config/agent/`. Every model reply is cached by a hash of model, prompt version and input, and
+logged with its time, tokens and errors. Each stage is scored on a saved test set; a change
+designed after reading one set's answers is reported on a new set written beforehand. Unit tests
+replace the model with fixed replies, so they run without Ollama.
+
 ## Dashboard
 
 **[📊 FleetRisk Lab Dashboard](http://localhost:8501)**
 
 Explore the results yourself: pick a make, fuel type or vehicle age and see how asking prices and
 value ranges change, then look through service risk, insurance loss and the electric versus
-combustion comparison.
+combustion comparison. The **assistant** panel takes requests in plain words ("show BMW diesel
+cars under 5 years", "what share of EV complaints are about the battery?"); it needs Ollama
+running, and each answer lists the tools it used.
 
 The link works only on your own computer while the dashboard is running. There is no hosted
 version, because the data is not included in this repository. After following
@@ -46,6 +70,9 @@ streamlit run dashboard/app.py --server.address localhost
 | 3 | Self-funded insurance | Poisson claim frequency and Gamma severity, calibration, fleet loss simulation, frequency model repeated in R |
 | 4 | Electric versus combustion | Value loss by fuel type and complaint themes by powertrain |
 | 5 | Country rollout | One config per country, data checks before any model, one run command, [runbook](runbook/new_country.md) |
+| AI 1 | Text extraction | JSON-schema extraction from listing and complaint text, scored against keyword rules |
+| AI 2 | RAG | BM25 and embedding search, reciprocal rank fusion, LLM reranking, cited answers with quote and number checks |
+| AI 3 | Agent | Tool-calling loop over the filters, listing statistics, module results and the RAG, with argument checks and a step limit |
 
 ## Getting started
 
@@ -70,6 +97,13 @@ Then fetch the NHTSA files (once, about 400 MB):
 python -m src.modules.service_risk.fetch
 ```
 
+For the AI stages, install [Ollama](https://ollama.com) and pull the two local models (about 5.5 GB):
+
+```bash
+ollama pull qwen3:8b
+ollama pull nomic-embed-text
+```
+
 ## Running it
 
 Check the data and run every module (several minutes):
@@ -84,6 +118,16 @@ Open the dashboard on this computer only:
 streamlit run dashboard/app.py --server.address localhost
 ```
 
+Run the AI stages after the modules, with Ollama running. Model replies are cached in
+`data/clean/`, so a rerun is fast; a first full run takes several hours on a laptop.
+
+```bash
+python -m src.modules.extraction.run --country DE --step eda      # also: score, price
+python -m src.modules.extraction.complaints --country DE
+python -m src.modules.rag.run --country DE --eval test             # or --ask "your question"
+python -m src.modules.agent.run --country DE --eval test           # or --ask "your request"
+```
+
 If a check fails, no model runs; see `reports/DE/data_checks.md`. A single module can be run on
 its own with `python -m src.modules.<name>.run --country DE`, where `<name>` is
 `residual_value`, `service_risk`, `insurance` or `powertrain`.
@@ -94,14 +138,15 @@ its own with `python -m src.modules.<name>.run --country DE`, where `<name>` is
 | --- | --- |
 | `reports/DE/summary.md` | Check status and the findings of every module |
 | `reports/DE/<module>/` | Results, tables, charts and cleaning log for one module |
+| `reports/DE/extraction/`, `rag/`, `agent/` | Scores and findings of the AI stages |
 
 ## Project layout
 
 | Folder | Holds |
 | --- | --- |
-| `config/` | One YAML file per country: paths, column names, fuel labels, rules, check limits, module settings |
+| `config/` | One YAML file per country: paths, column names, fuel labels, rules, check limits, module settings; prompts, settings and test sets of the AI stages in `extraction/`, `rag/` and `agent/` |
 | `src/pipeline/` | Config and data loading, validation, data quality log |
-| `src/modules/` | One package per risk module |
+| `src/modules/` | One package per risk module, plus `extraction`, `rag` and `agent` |
 | `dashboard/` | Streamlit app |
 | `tests/` | pytest suite, with a GitHub Actions workflow in `.github/` |
 | `runbook/` | How to add a country |
@@ -116,6 +161,10 @@ names, and a test enforces this.
 - Claims data is French private motor liability, not fleet damage cover, and 27% of reported
   claims have no amount.
 - The three datasets describe different markets and cannot be combined into one portfolio loss.
+- AI stages: labels, test questions and test tasks were written by an AI assistant and not
+  checked by a person, so scores measure agreement with them. Test sets are small (25 to 200
+  items), so differences of a few items are noise. A small local model checking its own answers
+  also rejects right ones.
 - Country rollout is tested end to end on a synthetic second market only. No second real
   dataset has been used, and no independent review has taken place.
 

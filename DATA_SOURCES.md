@@ -18,3 +18,14 @@ before publishing anything built on it. None of this is BMW or Alphabet data.
 - No free public dataset exists for European service costs or lease residual outcomes.
   Module 2 uses defect and complaint rates as a proxy for maintenance risk.
   Module 1 uses asking prices as a proxy for resale value.
+
+## Models and labels used by the AI stages
+
+| Item | Source | Licence / terms | Status | Notes |
+| --- | --- | --- | --- | --- |
+| `qwen3:8b` | Ollama library (Qwen3 8B by Alibaba Qwen) | Apache 2.0 per the model card | unverified: confirm on the model page | Run locally; no data sent to any service |
+| `nomic-embed-text` | Ollama library (Nomic AI) | Apache 2.0 per the model card | unverified: confirm on the model page | 768-dimension text embeddings |
+| Labels for stage 1 (200 listings, 120 complaints) | Written by an AI assistant for this project | Project's own | Not checked by a person | Kept in `data/clean/labelling/`, not committed, because they quote listing text |
+| Test questions and tasks for stages 2 and 3 | Written by an AI assistant for this project | Project's own | Not checked by a person | In `config/rag/` and `config/agent/` |
+
+Stage 2 answers and model caches quote complaint and listing text, so they stay in `data/clean/` and are not committed.

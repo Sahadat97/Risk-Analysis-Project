@@ -32,6 +32,7 @@ datasets:
       model: model
       fuel_type: fuel_type
       power_kw: power_kw
+      description: offer_description   # free text, used by the extraction step
     # Applied in this order, before the checks. Each rule is written to dq_log.csv with its row count.
     cleaning:
       valid_fuel_labels: true

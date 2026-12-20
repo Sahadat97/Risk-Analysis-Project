@@ -1,6 +1,6 @@
 # Data checks: DE
 
-Run: 2026-12-20 17:12
+Run: 2026-12-20 18:56
 
 ## used_cars  (pass)
 
@@ -22,7 +22,7 @@ Run: 2026-12-20 17:12
 | dates[registration_date] | pass | 0 unreadable or outside 1995-01-01 to 2023-12-31 |
 | shift[price] | pass | PSI 0.000 (limit 0.25) |
 | shift[mileage_km] | pass | PSI 0.000 (limit 0.25) |
-| shift[registration_date] | pass | no previous run to compare |
+| shift[registration_date] | pass | PSI 0.000 (limit 0.25) |
 
 ## fremtpl2_freq  (pass)
 

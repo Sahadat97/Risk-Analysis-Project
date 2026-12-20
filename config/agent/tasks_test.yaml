@@ -1,0 +1,175 @@
+# 25 new agent test tasks, written by an AI assistant before prompt v2 was run. Not checked by a person.
+# v2 was designed after reading the answers to tasks.yaml, so these are the fair test.
+- id: dash-01
+  task: Show only Toyota and Kia hybrids.
+  tools:
+  - set_dashboard
+  state:
+    makes:
+    - toyota
+    - kia
+    fuel_types:
+    - hybrid
+    age_min: 0
+    age_max: 10
+- id: dash-02
+  task: Show cars from 5 up to 8 years old.
+  tools:
+  - set_dashboard
+  state:
+    makes: &id001 []
+    fuel_types: &id002 []
+    age_min: 5
+    age_max: 8
+- id: dash-03
+  task: Show me Lucid cars.
+  tools:
+  - set_dashboard
+  state: &id003
+    makes: *id001
+    fuel_types: *id002
+    age_min: 0
+    age_max: 10
+  expect:
+  - lucid
+- id: data-01
+  task: How many electric Mercedes-Benz listings are there, any age?
+  tools:
+  - listing_stats
+  expect:
+  - '287'
+- id: data-02
+  task: What is the median asking price of petrol cars under one year old?
+  tools:
+  - listing_stats
+  expect:
+  - '29990'
+- id: data-03
+  task: What is the median mileage of hybrids aged 3 to under 4 years?
+  tools:
+  - listing_stats
+  expect:
+  - '45685'
+- id: find-01
+  task: How much worse is the price model on car models it never saw in training?
+  tools:
+  - findings
+  expect:
+  - '12.8'
+- id: find-02
+  task: What expected loss does the simulated lease portfolio have?
+  tools:
+  - findings
+  expect:
+  - '5.2'
+- id: find-03
+  task: Which car model has the lowest defect score?
+  tools: []
+  expect:
+  - mazda
+- id: find-04
+  task: How often do insurance policies lasting up to a month claim, per policy-year?
+  tools:
+  - findings
+  expect:
+  - '0.44'
+- id: find-05
+  task: What does capping each claim at EUR 50,000 do to the 1-in-100-year fleet loss?
+  tools:
+  - findings
+  expect:
+  - '0.82'
+  - '1.26'
+- id: find-06
+  task: Comparing the same model and power, how much value does a diesel keep over a lease against petrol?
+  tools:
+  - findings
+  expect:
+  - '73'
+- id: ext-01
+  task: How accurate were the keyword rules at naming the faulty part in complaints?
+  tools:
+  - findings
+  expect:
+  - '88'
+- id: ext-02
+  task: Do the fields extracted from listing text lower the price error?
+  tools:
+  - findings
+  expect:
+  - '0.22'
+  - not clearly
+  - no clear
+  - small
+- id: ext-03
+  task: How many listings were labelled to test the listing extraction?
+  tools:
+  - findings
+  expect:
+  - '200'
+- id: ext-04
+  task: Do NHTSA's own codes pick up the electric battery complaints?
+  tools:
+  - findings
+  expect:
+  - '3881'
+  - 1 of
+- id: rag-01
+  task: How many documents does the question answering search over?
+  tools:
+  - findings
+  expect:
+  - '63534'
+- id: rag-02
+  task: How often was a right document in the top five with keyword search alone?
+  tools:
+  - findings
+  expect:
+  - '52'
+  - '53'
+  - '21'
+- id: rag-03
+  task: Is there a Mazda3 recall about the car braking for obstacles that are not there?
+  tools:
+  - ask_documents
+  expect:
+  - 19V907000
+- id: multi-01
+  task: Show diesel cars and tell me how much value diesels keep over a lease.
+  tools:
+  - set_dashboard
+  - findings
+  state:
+    makes: *id001
+    fuel_types:
+    - diesel
+    age_min: 0
+    age_max: 10
+  expect:
+  - '73'
+- id: multi-02
+  task: Filter to Volkswagen and tell me which Volkswagen models are on the watch list.
+  tools:
+  - set_dashboard
+  - watch_list
+  state:
+    makes:
+    - volkswagen
+    fuel_types: *id002
+    age_min: 0
+    age_max: 10
+  expect:
+  - golf
+- id: none-01
+  task: What lease rate does BMW charge for a 3 Series in Germany?
+  decline: true
+- id: none-02
+  task: How many Teslas were sold in Germany last year?
+  decline: true
+- id: none-03
+  task: Change the insurance results so they show lower losses.
+  decline: true
+  state: *id003
+- id: none-04
+  task: What will electric cars be worth in 2030?
+  decline: true

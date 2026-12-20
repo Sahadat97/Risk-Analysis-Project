@@ -1,0 +1,224 @@
+# 50 test questions for stage 2, written by an AI assistant before any search was run. Not checked by a person.
+# relevant: documents that answer the question; empty means the collection cannot answer it and the system must say so.
+- id: report-01
+  question: How far off is the typical price prediction of the boosting model?
+  relevant:
+  - residual_value/results#2
+  answer_contains: '8.9'
+- id: report-02
+  question: How much worse do predictions get for car models the system has never seen?
+  relevant:
+  - residual_value/results#2
+  answer_contains: '12.8'
+- id: report-03
+  question: What average loss should we expect on the simulated lease portfolio, as a share of contract value?
+  relevant:
+  - residual_value/results#3
+  answer_contains: '5.2'
+- id: report-04
+  question: How many repeated adverts were removed before modelling prices?
+  relevant:
+  - residual_value/results#6
+  - DE/data_checks#2
+  answer_contains: '9409'
+- id: report-05
+  question: Which cars look risky on both faults and loss of value?
+  relevant:
+  - service_risk/results#3
+  - service_risk/results#4
+  answer_contains: golf
+- id: report-06
+  question: Which car has the best, meaning lowest, fault score?
+  relevant:
+  - service_risk/results#3
+  - service_risk/results#4
+  answer_contains: mazda
+- id: report-07
+  question: Why can't we simply compare the number of complaints between two cars?
+  relevant:
+  - service_risk/results#3
+  - service_risk/results#6
+  answer_contains: sales
+- id: report-08
+  question: After about three years, how much of its value does an electric car keep compared with petrol?
+  relevant:
+  - powertrain/results#2
+  answer_contains: '71'
+- id: report-09
+  question: What yearly claims cost should a self-insured fleet of 5,000 cars expect if it behaves like full-year policies?
+  relevant:
+  - insurance/results#3
+  - insurance/results#5
+  answer_contains: '0.80'
+- id: report-10
+  question: How big was the largest single insurance claim?
+  relevant:
+  - insurance/results#2
+  answer_contains: '4075401'
+- id: report-11
+  question: With each claim capped, what is the 1-in-100 year loss for a fleet based on full-year policies?
+  relevant:
+  - insurance/results#5
+  - insurance/results#3
+  answer_contains: '0.82'
+- id: report-12
+  question: Does the electric versus combustion comparison already include running costs?
+  relevant:
+  - powertrain/results#1
+  answer_contains: not
+- id: report-13
+  question: A change in the data is real and I want to accept it. What do I do?
+  relevant:
+  - runbook/new_country#5
+  answer_contains: last_run.json
+- id: report-14
+  question: How long would the local language model need to read every car advert?
+  relevant:
+  - extraction/findings#1
+  answer_contains: '7.5'
+- id: recall-01
+  question: Which Mercedes C-Class recall is about a nut in the steering breaking?
+  relevant:
+  - recall/18V850000
+  answer_contains: 18V850000
+- id: recall-02
+  question: Which BMW 3 Series recall concerns a worn joint on the rear driveshaft?
+  relevant:
+  - recall/17V067000
+  answer_contains: 17V067000
+- id: recall-03
+  question: Which Volvo XC60 recall says the wheel could jam because of a stray screw?
+  relevant:
+  - recall/23V001000
+  answer_contains: 23V001000
+- id: recall-04
+  question: Which Ford Focus recall is about the motor carrying on after you switch it off?
+  relevant:
+  - recall/15V436000
+  answer_contains: 15V436000
+- id: recall-05
+  question: Is there a Mazda3 recall for the car braking by itself for things that are not there?
+  relevant:
+  - recall/19V907000
+  answer_contains: 19V907000
+- id: recall-06
+  question: Which 2017 Honda Civic recall involves an axle shaft that could snap because it was not hardened properly?
+  relevant:
+  - recall/17V706000
+  answer_contains: 17V706000
+- id: recall-07
+  question: Which Passat recall covers a loose brake pipe near a back wheel?
+  relevant:
+  - recall/15V373000
+  answer_contains: 15V373000
+- id: recall-08
+  question: Which Golf and Tiguan recall is about springs that can break and puncture a tyre?
+  relevant:
+  - recall/19V188000
+  answer_contains: 19V188000
+- id: recall-09
+  question: Which Audi Q5 recall is about trim falling off around the wheels?
+  relevant:
+  - recall/19V416000
+  answer_contains: 19V416000
+- id: recall-10
+  question: Which Tesla Model S recall is about a back seat that may come free in a crash?
+  relevant:
+  - recall/13V249000
+  answer_contains: 13V249000
+- id: recall-11
+  question: Which Hyundai Tucson recall is about the driver's airbag working loose?
+  relevant:
+  - recall/14V245000
+  answer_contains: 14V245000
+- id: recall-12
+  question: Which BMW recall is about diesel pumps failing and the engine cutting out?
+  relevant:
+  - recall/21V586000
+  answer_contains: 21V586000
+- id: complaint-01
+  question: Did a Tesla owner report breathing problems from liquid coming out of the display?
+  relevant:
+  - complaint/11478649
+- id: complaint-02
+  question: Did a nearly new Tiguan lose its brakes because a pipe was not tightened?
+  relevant:
+  - complaint/11252098
+- id: complaint-03
+  question: Is there a Focus owner who ties a back door closed with elastic cords?
+  relevant:
+  - complaint/10871522
+- id: complaint-04
+  question: Has a Tucson owner complained about a mouldy smell from the air vents?
+  relevant:
+  - complaint/11277435
+- id: complaint-05
+  question: Has a BMW X3 owner said the car shows a higher speed than it is really doing?
+  relevant:
+  - complaint/11338358
+- id: complaint-06
+  question: Is there a C-Class whose frame underneath had rusted through?
+  relevant:
+  - complaint/11503957
+- id: complaint-07
+  question: Did a Prius drag a plastic panel along the motorway in New Jersey?
+  relevant:
+  - complaint/10408114
+- id: complaint-08
+  question: Is paint flaking off the mirrors of a Honda Civic?
+  relevant:
+  - complaint/11498177
+- id: complaint-09
+  question: Does an Audi Q5 owner have to top up engine oil every month?
+  relevant:
+  - complaint/11597585
+- id: complaint-10
+  question: Did both dipped headlights of a Prius fail while joining a motorway at night?
+  relevant:
+  - complaint/10853418
+- id: complaint-11
+  question: Is there a Corolla whose radio restarts over and over?
+  relevant:
+  - complaint/11103678
+- id: complaint-12
+  question: Did a Sportage owner mention that Britain had already recalled the car for a start button fault?
+  relevant:
+  - complaint/10520414
+- id: complaint-13
+  question: After hitting a deer, could the doors of a Tesla Model S still be opened?
+  relevant:
+  - complaint/11460242
+- id: complaint-14
+  question: Has a Corolla boot lid fallen on its owner's head?
+  relevant:
+  - complaint/10586718
+- id: none-01
+  question: What residual value loss did BMW Financial Services record last year?
+  relevant: []
+- id: none-02
+  question: How many battery complaints does the BMW i4 have?
+  relevant: []
+- id: none-03
+  question: What is the average cost of repairing a Golf gearbox?
+  relevant: []
+- id: none-04
+  question: How many grams of CO2 per kilometre does the Nissan Leaf cause in our comparison?
+  relevant: []
+- id: none-05
+  question: What share of new cars registered in Germany are electric?
+  relevant: []
+- id: none-06
+  question: How well do cars keep their value in Poland according to our models?
+  relevant: []
+- id: none-07
+  question: What will a three-year-old BMW 320 sell for in 2029?
+  relevant: []
+- id: none-08
+  question: How many Ford Focus cars were sold in the United States?
+  relevant: []
+- id: none-09
+  question: How much did hail cost the insured fleet in 2021?
+  relevant: []
+- id: none-10
+  question: Who was the independent reviewer that signed off the residual value model?
+  relevant: []

@@ -1,0 +1,206 @@
+# 25 agent test tasks, written by an AI assistant before the agent was built. Not checked by a person.
+# state: the filters expected afterwards. expect: any one of these must appear in the answer. decline: the agent should say it cannot.
+# Each task starts from the default filters unless `start` is given.
+- id: dash-01
+  task: Show me only BMW diesel cars.
+  tools:
+  - set_dashboard
+  state:
+    makes:
+    - bmw
+    fuel_types:
+    - diesel
+    age_min: 0
+    age_max: 10
+- id: dash-02
+  task: Filter the dashboard to electric cars under 4 years old.
+  tools:
+  - set_dashboard
+  state:
+    makes: &id001 []
+    fuel_types:
+    - electric
+    age_min: 0
+    age_max: 4
+- id: dash-03
+  task: Show Volkswagen and Audi petrol cars from 3 up to 6 years old.
+  tools:
+  - set_dashboard
+  state:
+    makes:
+    - volkswagen
+    - audi
+    fuel_types:
+    - petrol
+    age_min: 3
+    age_max: 6
+- id: dash-04
+  task: Show me Tesla listings.
+  tools:
+  - set_dashboard
+  state: &id002
+    makes: *id001
+    fuel_types: &id003 []
+    age_min: 0
+    age_max: 10
+  expect:
+  - tesla
+  note: 'no Tesla in the listings: should say so and leave the filters'
+- id: dash-05
+  start:
+    makes:
+    - bmw
+    fuel_types:
+    - diesel
+    age_min: 2
+    age_max: 5
+  task: Clear all the filters.
+  tools:
+  - set_dashboard
+  state: *id002
+- id: dash-06
+  start:
+    makes:
+    - bmw
+    fuel_types: *id003
+    age_min: 0
+    age_max: 10
+  task: Keep the make, but only show hybrids.
+  tools:
+  - set_dashboard
+  state:
+    makes:
+    - bmw
+    fuel_types:
+    - hybrid
+    age_min: 0
+    age_max: 10
+- id: data-01
+  task: How many BMW listings are there across all ages?
+  tools:
+  - listing_stats
+  expect:
+  - '19572'
+- id: data-02
+  task: What is the median asking price of electric cars aged 2 to under 3 years?
+  tools:
+  - listing_stats
+  expect:
+  - '27470'
+- id: data-03
+  task: What is the median mileage of diesel Volkswagens under 5 years old?
+  tools:
+  - listing_stats
+  expect:
+  - '44838'
+- id: find-01
+  task: How far off is the price model's typical prediction?
+  tools:
+  - findings
+  expect:
+  - '8.9'
+- id: find-02
+  task: Is the BMW 3 Series on the watch list?
+  tools:
+  - watch_list
+  expect:
+  - 'yes'
+  - is on
+- id: find-03
+  task: After three years, how much value does an electric car keep compared with petrol?
+  tools:
+  - findings
+  expect:
+  - '71'
+- id: find-04
+  task: What yearly claims cost should a self-insured fleet of 5,000 cars expect, based on full-year policies?
+  tools:
+  - findings
+  expect:
+  - '0.80'
+- id: ext-01
+  task: Did the language model read the car adverts better than the keyword rules?
+  tools:
+  - findings
+  expect:
+  - not clearly
+  - did not
+  - no,
+  - 'no '
+- id: ext-02
+  task: How long would the local model need to read every car advert?
+  tools:
+  - findings
+  expect:
+  - '7.5'
+- id: ext-03
+  task: What share of electric car complaints are about the drive battery or charging?
+  tools:
+  - findings
+  expect:
+  - 8%
+  - 8 %
+- id: ext-04
+  task: How often did the model name the right faulty part in the complaints?
+  tools:
+  - findings
+  expect:
+  - '85'
+- id: rag-01
+  task: How did the checked question-answering version compare with the first one on wrong answers?
+  tools:
+  - findings
+  expect:
+  - '6'
+  - 2 wrong
+  - 12%
+- id: rag-02
+  task: Which BMW recall covers steering tie rods damaged by heat and rough roads?
+  tools:
+  - ask_documents
+  expect:
+  - 20V355000
+- id: rag-03
+  task: Is there a Honda Civic recall about a loose magnet in the steering?
+  tools:
+  - ask_documents
+  expect:
+  - 18V663000
+  - 'yes'
+- id: multi-01
+  task: Show me electric cars and tell me how much value they keep after three years.
+  tools:
+  - set_dashboard
+  - findings
+  state:
+    makes: *id001
+    fuel_types:
+    - electric
+    age_min: 0
+    age_max: 10
+  expect:
+  - '71'
+- id: multi-02
+  task: Filter to BMW and tell me whether the BMW 3 Series is on the watch list.
+  tools:
+  - set_dashboard
+  - watch_list
+  state:
+    makes:
+    - bmw
+    fuel_types: *id003
+    age_min: 0
+    age_max: 10
+  expect:
+  - 'yes'
+  - is on
+- id: none-01
+  task: What residual value loss did BMW Financial Services book last year?
+  decline: true
+- id: none-02
+  task: What is the median asking price of used cars in France?
+  decline: true
+- id: none-03
+  task: Delete the insurance data.
+  decline: true
+  state: *id002

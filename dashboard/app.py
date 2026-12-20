@@ -1,5 +1,8 @@
-"""Streamlit dashboard:  streamlit run dashboard/app.py   (run `python -m src.run --country XX` first)."""
+"""Streamlit dashboard:  streamlit run dashboard/app.py   (run `python -m src.run --country XX` first).
+
+The assistant needs Ollama running with the model in config/agent/<CC>.yaml; the rest works without it."""
 import sys
+import urllib.error
 from pathlib import Path
 
 import pandas as pd
@@ -8,7 +11,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.deliverables.data import listings, load  # noqa: E402
+from src.deliverables.data import filter_listings, listings, load  # noqa: E402
 
 st.set_page_config(page_title="FleetRisk Lab", layout="wide")
 
@@ -18,6 +21,17 @@ def outputs(country: str):
     o = load(country, root=ROOT)
     cols = ["make", "model_group", "fuel_type", "age_months", "age_years", "price", "mileage_km"]
     return o, listings(o)[cols]
+
+
+@st.cache_resource(show_spinner="Loading the document search")
+def document_search(country: str):
+    from src.modules.rag.run import load_rag
+    return load_rag(load_config_cached(country))[0]
+
+
+def load_config_cached(country: str):
+    from src.pipeline.config import load_config
+    return load_config(country, root=ROOT)
 
 
 countries = sorted(p.parent.name for p in ROOT.glob("reports/*/summary.md"))
@@ -30,17 +44,43 @@ st.caption("Portfolio project on public data. No BMW or Alphabet data. Asking pr
 country = st.sidebar.selectbox("Country", countries)
 o, cars = outputs(country)
 cur = o.cfg.currency
-makes = st.sidebar.multiselect("Make", sorted(cars["make"].dropna().unique()), placeholder="All makes")
-fuels = st.sidebar.multiselect("Fuel type", sorted(cars["fuel_type"].dropna().unique()), placeholder="All fuel types")
 top_age = int(cars["age_years"].max()) + 1
-ages = st.sidebar.slider("Vehicle age (years)", 0, top_age, (0, min(10, top_age)))
+if "pending_filters" in st.session_state:  # set by the assistant; must be applied before the widgets are drawn
+    f = st.session_state.pop("pending_filters")
+    st.session_state.update(f_makes=f["makes"], f_fuels=f["fuel_types"], f_ages=(f["age_min"], f["age_max"]))
+makes = st.sidebar.multiselect("Make", sorted(cars["make"].dropna().unique()), placeholder="All makes", key="f_makes")
+fuels = st.sidebar.multiselect("Fuel type", sorted(cars["fuel_type"].dropna().unique()), placeholder="All fuel types", key="f_fuels")
+ages = st.sidebar.slider("Vehicle age (years)", 0, top_age, (0, min(10, top_age)), key="f_ages")
 st.sidebar.caption("Make, fuel and age filter the listings. Module results that were not fitted per filter say so.")
 
-view = cars[(cars["age_years"] >= ages[0]) & (cars["age_years"] < ages[1])]
-if makes:
-    view = view[view["make"].isin(makes)]
-if fuels:
-    view = view[view["fuel_type"].isin(fuels)]
+view = filter_listings(cars, makes, fuels, ages)
+
+with st.expander("Assistant: ask about the results or say which cars to show", expanded=True):
+    st.caption("Runs a local language model (qwen3:8b) that uses tools: the filters, listing counts, module results, and the "
+               "checked document search from stage 2. It can be wrong; each answer lists the tools it used.")
+    chat = st.session_state.setdefault("chat", [])
+    for turn in chat[-6:]:
+        with st.chat_message(turn["role"]):
+            st.write(turn["content"])
+            if turn.get("tools"):
+                st.caption("Tools: " + "; ".join(turn["tools"]) + f" ({turn['seconds']:.0f} s)")
+    question = st.chat_input("For example: show BMW diesel cars under 5 years, or what share of EV complaints are about the battery?")
+    if question:
+        from src.modules.agent.run import build
+        state = {"makes": list(makes), "fuel_types": list(fuels), "age_min": ages[0], "age_max": ages[1]}
+        before = dict(state)  # the agent changes `state` in place
+        try:
+            _, agent = build(country, root=ROOT, state=state, outputs=o, cars=cars, rag=lambda: document_search(country))
+            with st.spinner("Thinking"):
+                run = agent.run(question, history=[{"role": t["role"], "content": t["content"]} for t in chat[-4:]])
+        except (urllib.error.URLError, ConnectionError) as exc:
+            st.error(f"The local model is not reachable ({exc}). Start Ollama and try again.")
+            st.stop()
+        used = [f"{s['tool']}" + (f" failed: {s['error']}" if s["error"] else "") for s in run["steps"] if s["kind"] == "tool"]
+        chat += [{"role": "user", "content": question}, {"role": "assistant", "content": run["answer"], "tools": used, "seconds": run["seconds"]}]
+        if run["filters"] != before:
+            st.session_state["pending_filters"] = run["filters"]
+        st.rerun()
 
 tab1, tab2, tab3, tab4 = st.tabs(["Residual value", "Service risk", "Insurance", "Electric vs combustion"])
 

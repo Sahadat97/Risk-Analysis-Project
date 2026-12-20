@@ -1,0 +1,125 @@
+{
+  "models": [
+    "nomic-embed-text",
+    "qwen3:8b"
+  ],
+  "prompt_version": "v1",
+  "retrieval": {
+    "keyword": {
+      "report": {
+        "n": 10,
+        "hit": 0.7,
+        "mrr": 0.65
+      },
+      "all": {
+        "n": 26,
+        "hit": 0.6153846153846154,
+        "mrr": 0.5512820512820513
+      },
+      "recall": {
+        "n": 8,
+        "hit": 0.625,
+        "mrr": 0.625
+      },
+      "complaint": {
+        "n": 8,
+        "hit": 0.5,
+        "mrr": 0.3541666666666667
+      }
+    },
+    "embedding": {
+      "report": {
+        "n": 10,
+        "hit": 1.0,
+        "mrr": 0.8833333333333332
+      },
+      "all": {
+        "n": 26,
+        "hit": 0.7307692307692307,
+        "mrr": 0.6217948717948717
+      },
+      "recall": {
+        "n": 8,
+        "hit": 0.875,
+        "mrr": 0.7291666666666666
+      },
+      "complaint": {
+        "n": 8,
+        "hit": 0.25,
+        "mrr": 0.1875
+      }
+    },
+    "hybrid": {
+      "report": {
+        "n": 10,
+        "hit": 0.9,
+        "mrr": 0.7166666666666666
+      },
+      "all": {
+        "n": 26,
+        "hit": 0.7692307692307693,
+        "mrr": 0.6538461538461539
+      },
+      "recall": {
+        "n": 8,
+        "hit": 0.875,
+        "mrr": 0.7916666666666666
+      },
+      "complaint": {
+        "n": 8,
+        "hit": 0.5,
+        "mrr": 0.4375
+      }
+    },
+    "hybrid by type + rerank": {
+      "report": {
+        "n": 10,
+        "hit": 0.9,
+        "mrr": 0.9
+      },
+      "all": {
+        "n": 26,
+        "hit": 0.8076923076923077,
+        "mrr": 0.7692307692307693
+      },
+      "recall": {
+        "n": 8,
+        "hit": 0.875,
+        "mrr": 0.875
+      },
+      "complaint": {
+        "n": 8,
+        "hit": 0.625,
+        "mrr": 0.5
+      }
+    }
+  },
+  "candidate_hit": 0.8846153846153846,
+  "answers": {
+    "v1": {
+      "answerable": 26,
+      "answered": 22,
+      "fact_questions": 18,
+      "fact_correct": 13,
+      "cited_relevant": 18,
+      "unsupported_numbers": 1,
+      "unanswerable": 14,
+      "declined": 10
+    },
+    "v2": {
+      "answerable": 26,
+      "answered": 15,
+      "fact_questions": 18,
+      "fact_correct": 12,
+      "cited_relevant": 13,
+      "unsupported_numbers": 0,
+      "unanswerable": 14,
+      "declined": 12
+    }
+  },
+  "v2_stopped_by": {
+    "verify": 16,
+    "invalid reply": 1,
+    "declined": 6
+  }
+}

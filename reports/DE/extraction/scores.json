@@ -1,0 +1,128 @@
+{
+  "run": {
+    "model": "qwen3:8b",
+    "prompt_version": "v1",
+    "rows": 200,
+    "invalid_replies": 0,
+    "median_seconds": 2.7225,
+    "p95_seconds": 3.19,
+    "tokens_in": 54358,
+    "tokens_out": 8698
+  },
+  "scores": {
+    "rules": [
+      {
+        "field": "trim",
+        "n": 200,
+        "accuracy": 0.605,
+        "n_labelled": 150,
+        "n_found": 100,
+        "precision": 0.75,
+        "recall": 0.5,
+        "always_empty_accuracy": 0.25,
+        "partial_accuracy": 0.71
+      },
+      {
+        "field": "all_wheel",
+        "n": 200,
+        "accuracy": 0.985,
+        "n_labelled": 30,
+        "n_found": 27,
+        "precision": 1.0,
+        "recall": 0.9,
+        "always_empty_accuracy": 0.85,
+        "partial_accuracy": null
+      },
+      {
+        "field": "hybrid_type",
+        "n": 200,
+        "accuracy": 0.99,
+        "n_labelled": 11,
+        "n_found": 10,
+        "precision": 0.9,
+        "recall": 0.8181818181818182,
+        "always_empty_accuracy": 0.945,
+        "partial_accuracy": null
+      },
+      {
+        "field": "warranty",
+        "n": 200,
+        "accuracy": 0.99,
+        "n_labelled": 7,
+        "n_found": 5,
+        "precision": 1.0,
+        "recall": 0.7142857142857143,
+        "always_empty_accuracy": 0.965,
+        "partial_accuracy": null
+      },
+      {
+        "field": "damage",
+        "n": 200,
+        "accuracy": 1.0,
+        "n_labelled": 0,
+        "n_found": 0,
+        "precision": null,
+        "recall": null,
+        "always_empty_accuracy": 1.0,
+        "partial_accuracy": null
+      }
+    ],
+    "qwen3:8b": [
+      {
+        "field": "trim",
+        "n": 200,
+        "accuracy": 0.55,
+        "n_labelled": 150,
+        "n_found": 140,
+        "precision": 0.5714285714285714,
+        "recall": 0.5333333333333333,
+        "always_empty_accuracy": 0.25,
+        "partial_accuracy": 0.71
+      },
+      {
+        "field": "all_wheel",
+        "n": 200,
+        "accuracy": 1.0,
+        "n_labelled": 30,
+        "n_found": 30,
+        "precision": 1.0,
+        "recall": 1.0,
+        "always_empty_accuracy": 0.85,
+        "partial_accuracy": null
+      },
+      {
+        "field": "hybrid_type",
+        "n": 200,
+        "accuracy": 0.935,
+        "n_labelled": 11,
+        "n_found": 21,
+        "precision": 0.38095238095238093,
+        "recall": 0.7272727272727273,
+        "always_empty_accuracy": 0.945,
+        "partial_accuracy": null
+      },
+      {
+        "field": "warranty",
+        "n": 200,
+        "accuracy": 0.995,
+        "n_labelled": 7,
+        "n_found": 6,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "always_empty_accuracy": 0.965,
+        "partial_accuracy": null
+      },
+      {
+        "field": "damage",
+        "n": 200,
+        "accuracy": 1.0,
+        "n_labelled": 0,
+        "n_found": 0,
+        "precision": null,
+        "recall": null,
+        "always_empty_accuracy": 1.0,
+        "partial_accuracy": null
+      }
+    ]
+  }
+}

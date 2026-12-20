@@ -1,0 +1,49 @@
+# Stage 1B: fields read from NHTSA complaint text (English, US market).
+model: qwen3:8b
+ollama_url: http://localhost:11434
+labels: data/clean/labelling/labels_1B_120.xlsx
+electric_models: [NISSAN LEAF, TESLA MODEL S]
+seed: 42
+
+parts: [engine, transmission_drivetrain, high_voltage_battery, screen_computer, electrical_other, fuel_emissions, brakes, steering,
+        suspension, tires_wheels, airbags_seatbelts, lights, doors_body, driver_assist, climate, unclear]
+
+prompt_version: v1
+prompt: |
+  You read one vehicle safety complaint and return JSON. Use only what the text says.
+  part: the main failed part. Choose one:
+    engine; transmission_drivetrain (gearbox, clutch, differential, electric drive unit);
+    high_voltage_battery (drive battery, its range, charging or fast charging);
+    screen_computer (touchscreen, display, infotainment, main computer, backup camera);
+    electrical_other (12-volt battery, wiring, body control module, recall named only as electrical system);
+    fuel_emissions (fuel tank, injectors, purge valve, catalytic converter); brakes; steering; suspension; tires_wheels;
+    airbags_seatbelts; lights; doors_body (doors, handles, windows, trunk, paint, dashboard surface);
+    driver_assist (autopilot, parking or collision assist); climate (air conditioning);
+    unclear (no part is named, for example only hesitation, stalling or sudden acceleration).
+  lost_power: "yes" if the car stalled, shut off, clearly lost power or would not accelerate while in use; else "no".
+  fire_smoke: "yes" if this car actually had a fire or visible smoke; a risk, a warning or a smell alone is "no".
+  crash: "yes" if this car hit something or was hit; a near miss is "no".
+  recall_wait: "yes" if the owner is waiting for a recall repair that has not been done; else "no".
+
+# Keyword baseline. The part with the most keyword hits wins; ties go to the part listed first.
+rules:
+  part:
+    high_voltage_battery: 'high.voltage|quick charg|fast.charg|supercharg|level 3|chademo|battery (?:pack|gauge|life|level|capacity|range)|\brange\b|lithium|won.t charge|not charge'
+    transmission_drivetrain: 'transmission|\btcm\b|clutch|gearbox|differential|drive unit|\bgears?\b|drive ?train'
+    engine: 'engine(?! light)|piston|timing chain|crankshaft|camshaft|\bcam\b|rod bearing|misfir|oil consumption|coolant'
+    screen_computer: 'screen|\bmcu\b|infotainment|display|main computer|media control|backup camera|rear.?view camera'
+    electrical_other: 'electrical|wiring|body control module|\bbcm\b|12 ?v(?:olt)?\b|alternator'
+    fuel_emissions: 'fuel|gas tank|injector|purge valve|catalytic|evap|canister'
+    brakes: 'brak'
+    steering: 'steering'
+    suspension: 'suspension|strut|ball joint|control arm|shock'
+    tires_wheels: '\btires?\b|\brims?\b'
+    airbags_seatbelts: 'air ?-?bag|seat ?belt|takata|restraint'
+    lights: 'head ?light|running light|\bdrl\b|tail ?light|\bbulb'
+    doors_body: '\bdoors?\b|door ?handle|windshield|trunk|hatch|paint|dashboard is|latch|sunroof'
+    driver_assist: 'auto ?pilot|self.driving|summon|lane (?:assist|keep)|collision (?:warning|avoid)|automatic (?:emergency )?brak'
+    climate: 'air condition|\ba/?c\b|freon|condenser|evaporator'
+  lost_power: 'stall|shut(?:s|ting)? ?(?:off|down)|lost (?:motive )?power|loss of power|loses? .{0,12}power|not accelerate|fail(?:ed|s)? to (?:accelerate|respond)|limp mode|car died|hesitat'
+  fire_smoke: '\bsmoke\b|smoking|caught (?:on )?fire|fire started|on fire|in flames|burst into'
+  crash: 'crash|rear.ended|collided|\bhit (?:a|the|another|me|it)\b|accident occurred|wreck'
+  recall_wait: 'part to do the (?:recall )?repair|parts? (?:was|is|were|are)?\s?(?:not (?:yet )?available|unavailable)|no repair available|remedy not yet'

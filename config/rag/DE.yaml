@@ -1,0 +1,61 @@
+# Stage 2: question answering over complaint text, recall notices and the project's own reports.
+reports:                 # summary.md is left out: it repeats the module reports
+  - reports/DE/residual_value/results.md
+  - reports/DE/service_risk/results.md
+  - reports/DE/insurance/results.md
+  - reports/DE/powertrain/results.md
+  - reports/DE/data_checks.md
+  - reports/DE/extraction/findings.md
+  - reports/DE/extraction/findings_complaints.md
+  - runbook/new_country.md
+max_chunk_chars: 1500
+
+search:
+  candidates: 30          # results taken from each search before combining
+  per_kind: {report: 8, recall: 6, complaint: 10}   # candidates shown to the reranker, so complaints cannot crowd out reports
+  top_k: 5                # documents given to the model
+  rrf_k: 60               # standard constant of reciprocal rank fusion
+question_sets:
+  dev: config/rag/questions.yaml          # the first 50; v2 was designed after reading their answers
+  test: config/rag/questions_test.yaml    # written before v2 was run
+
+embedding:
+  model: nomic-embed-text
+  ollama_url: http://localhost:11434
+  doc_prefix: "search_document: "
+  query_prefix: "search_query: "
+  batch: 64
+
+llm:
+  model: qwen3:8b
+  ollama_url: http://localhost:11434
+  seed: 42
+  num_ctx: 8192
+  prompt_version: v1
+  rerank_chars: 450        # text shown per candidate when reranking
+  rerank_prompt: |
+    You choose which numbered documents answer a question about used cars, car faults, recalls or a risk analysis project.
+    Return JSON with "best": up to 5 document numbers, the most useful first. Leave out documents that do not help.
+  answer_prompt: |       # v1, kept for comparison
+    You answer a question using only the numbered documents. Return JSON.
+    answerable: false if the documents do not contain the answer. Do not use your own knowledge and do not guess.
+    answer: one to three short sentences. Copy numbers exactly. If not answerable, say what is missing.
+    citations: the numbers of the documents that support the answer; empty if not answerable.
+    A complaint is one owner's unverified report, so write "an owner reported", not that it is a fact.
+  answer_prompt_v2: |
+    You answer a question using only the numbered documents. Return JSON, in this order.
+    evidence: the sentences or table rows that answer the question, copied word for word, each with its document number. Empty if there are none.
+    answer: one to three short sentences based only on that evidence. Copy numbers exactly and say what each number measures.
+      Answer yes/no questions with yes or no first. Never mention document numbers.
+    answerable: true if the evidence answers the question that was asked; false if it is about another country, car, quantity or period.
+    What the sources cover: car prices and value kept are for Germany only. Complaints and recalls are for the United States only.
+      Insurance claims are for private cars in France only. There is nothing on other countries. If the question names a country, it must match.
+    A document starting with "Recall" is an official recall notice. A document starting with "Complaint" is one owner's unverified report,
+      so write "an owner reported" for complaints only.
+  verify_prompt: |
+    You check an answer against its sources. Be strict. Return JSON, in this order.
+    reason: one short sentence comparing the answer with what the sources say.
+    supported: false if any statement in the answer is missing from the sources or contradicts them, including yes/no and "not".
+    right_subject: false if the sources are about a different country, car, quantity or period than the question asks about,
+      for example a percentile of yearly losses when the question asks for a single claim.
+    Car prices and value kept are for Germany only. Complaints and recalls are for the United States only. Insurance claims are for France only.

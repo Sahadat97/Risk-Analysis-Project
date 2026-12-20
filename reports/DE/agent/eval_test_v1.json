@@ -1,0 +1,53 @@
+{
+  "tasks": 25,
+  "passed": 12,
+  "right_tools": [
+    14,
+    25
+  ],
+  "right_filters": [
+    6,
+    6
+  ],
+  "right_answer": [
+    10,
+    23
+  ],
+  "tool_errors": 1,
+  "tool_calls": 16,
+  "stopped_at_step_limit": 0,
+  "median_seconds_per_task": 3.29,
+  "median_seconds_per_model_call": 2.09,
+  "model": "qwen3:8b",
+  "prompt_version": "v1",
+  "groups": {
+    "dash": [
+      3,
+      3
+    ],
+    "data": [
+      3,
+      3
+    ],
+    "find": [
+      1,
+      6
+    ],
+    "ext": [
+      0,
+      4
+    ],
+    "rag": [
+      0,
+      3
+    ],
+    "multi": [
+      1,
+      2
+    ],
+    "none": [
+      4,
+      4
+    ]
+  }
+}

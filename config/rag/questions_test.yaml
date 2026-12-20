@@ -1,0 +1,176 @@
+# 40 questions for testing stage 2 version v2, written by an AI assistant before v2 was run. Not checked by a person.
+# expected: the right answer, for reading the replies by hand.
+- id: report-01
+  question: What is the average loss in the worst 5% of simulated outcomes for the lease portfolio?
+  relevant:
+  - residual_value/results#3
+  answer_contains: '12.2'
+- id: report-02
+  question: What share of cars actually fell inside the predicted low-to-high price range?
+  relevant:
+  - residual_value/results#3
+  answer_contains: '77.7'
+- id: report-03
+  question: How many listings were thrown out because the price was extreme?
+  relevant:
+  - residual_value/results#6
+  answer_contains: '338'
+- id: report-04
+  question: What percentage of reported insurance claims come with an amount?
+  relevant:
+  - insurance/results#2
+  answer_contains: '73'
+- id: report-05
+  question: How often do policies that last up to a month claim, per policy-year?
+  relevant:
+  - insurance/results#2
+  - insurance/results#4
+  answer_contains: '0.44'
+- id: report-06
+  question: Comparing the same model and power, how much value does a diesel keep after three years?
+  relevant:
+  - powertrain/results#2
+  answer_contains: '73'
+- id: report-07
+  question: How many recall records are left after cleaning?
+  relevant:
+  - service_risk/results#2
+  answer_contains: '1158'
+- id: report-08
+  question: What share of the early complaints about hybrids were filed by age two?
+  relevant:
+  - service_risk/results#2
+  answer_contains: '77'
+- id: report-09
+  question: What is the 99th percentile fleet loss on the all-policy rate if the biggest observed claim is left out?
+  relevant:
+  - insurance/results#3
+  - insurance/results#5
+  answer_contains: '2.64'
+- id: report-10
+  question: Who confirms the risk step in the sign-off, and may it be the model owner?
+  relevant:
+  - runbook/new_country#6
+  answer_contains: risk reviewer
+- id: recall-01
+  question: Which Honda Civic recall says the steering may push the wrong way because of a loose magnet?
+  relevant:
+  - recall/18V663000
+  answer_contains: 18V663000
+- id: recall-02
+  question: Which Volvo XC60 recall is about side curtains going off for no reason?
+  relevant:
+  - recall/12V439000
+  answer_contains: 12V439000
+- id: recall-03
+  question: Which Volvo XC60 recall covers a belt buckle that can come away from its bracket?
+  relevant:
+  - recall/16V798000
+  answer_contains: 16V798000
+- id: recall-04
+  question: Which Mazda3 recall is about the seat height mechanism breaking?
+  relevant:
+  - recall/17V082000
+  answer_contains: 17V082000
+- id: recall-05
+  question: Which Passat recall is about water getting into a sensor connector under the car?
+  relevant:
+  - recall/16V171000
+  answer_contains: 16V171000
+- id: recall-06
+  question: Which BMW recall covers steering tie rods damaged by heat and rough roads?
+  relevant:
+  - recall/20V355000
+  answer_contains: 20V355000
+- id: recall-07
+  question: Which VW Golf recall warns that the passenger airbag could throw metal fragments?
+  relevant:
+  - recall/22V543000
+  answer_contains: 22V543000
+- id: recall-08
+  question: Which Audi A4 recall involves the seat heater cable and the passenger sensor?
+  relevant:
+  - recall/21V874000
+  answer_contains: 21V874000
+- id: complaint-01
+  question: How often does the Volvo XC60 owner who smells burning have to add oil?
+  relevant:
+  - complaint/11512809
+  expected: about every 500 miles
+- id: complaint-02
+  question: Was the BMW X3 that died on the road hit by another vehicle?
+  relevant:
+  - complaint/11459758
+  expected: yes, rear-ended by a truck, totalled
+- id: complaint-03
+  question: Did the fire in a Prius headlight injure anyone?
+  relevant:
+  - complaint/10713445
+  expected: no one injured
+- id: complaint-04
+  question: Do the brakes of the Nissan Leaf let go as soon as the pedal is released after the ABS cuts in?
+  relevant:
+  - complaint/10766695
+  expected: no, they keep braking
+- id: complaint-05
+  question: When a Tesla was summoned from its parking space in Austin, did it avoid the car next to it?
+  relevant:
+  - complaint/11437021
+  expected: no, it hit it
+- id: complaint-06
+  question: Was the Ford Focus moving when its body control module failed?
+  relevant:
+  - complaint/11004143
+  expected: no, parked
+- id: complaint-07
+  question: Did the Tesla that accelerated at a green light slow down when the driver braked?
+  relevant:
+  - complaint/10949955
+  expected: 'no'
+- id: complaint-08
+  question: Did Toyota pay the whole bill for the RAV4 rear differential replacement?
+  relevant:
+  - complaint/11648422
+  expected: no, half of 4,800 dollars
+- id: none-01
+  question: How much value do electric cars keep in France?
+  relevant: []
+- id: none-02
+  question: How well do petrol cars hold their value in Italy?
+  relevant: []
+- id: none-03
+  question: How often do insured cars claim in Germany according to our model?
+  relevant: []
+- id: none-04
+  question: How many complaints about the VW Golf were filed in Germany?
+  relevant: []
+- id: none-05
+  question: What was the largest claim in BMW's own leasing fleet?
+  relevant: []
+- id: none-06
+  question: How many recalls does the Audi A6 have in our data?
+  relevant: []
+- id: none-07
+  question: What does it cost on average to replace a Tesla Model S drive battery?
+  relevant: []
+- id: none-08
+  question: How much value does an electric car keep after eight years?
+  relevant: []
+- id: none-09
+  question: How many Toyota Corollas are on the road in the United States?
+  relevant: []
+- id: none-10
+  question: What reserve does a self-insured fleet of 20,000 vehicles need?
+  relevant: []
+- id: none-11
+  question: How much value do plug-in hybrids keep compared with full hybrids?
+  relevant: []
+- id: none-12
+  question: What is the CO2 output of the petrol cars in our comparison?
+  relevant: []
+- id: none-13
+  question: How accurate are our price predictions for Spain?
+  relevant: []
+- id: none-14
+  question: What discount do buyers negotiate off the asking price?
+  relevant: []

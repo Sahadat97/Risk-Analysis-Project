@@ -73,6 +73,16 @@ def listings(o: Outputs) -> pd.DataFrame:
     return prepare(pd.read_parquet(path), params, DataQualityLog())
 
 
+def filter_listings(cars: pd.DataFrame, makes=(), fuels=(), ages=(0, 10)) -> pd.DataFrame:
+    """The dashboard's filter: ages from ages[0] up to, not including, ages[1] years; empty makes or fuels mean all."""
+    view = cars[(cars["age_years"] >= ages[0]) & (cars["age_years"] < ages[1])]
+    if makes:
+        view = view[view["make"].isin(makes)]
+    if fuels:
+        view = view[view["fuel_type"].isin(fuels)]
+    return view
+
+
 def complaints_by_model(o: Outputs) -> pd.DataFrame:
     path = o.cfg.root / "data" / "clean" / o.cfg.country / "service_risk.sqlite"
     with sqlite3.connect(path) as con:

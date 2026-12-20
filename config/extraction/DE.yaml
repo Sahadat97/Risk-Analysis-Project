@@ -1,0 +1,34 @@
+# Stage 1A: fields read from the free-text listing description. Language specific, so it lives in config.
+model: qwen3:8b
+ollama_url: http://localhost:11434
+labels: data/clean/labelling/labels_1A_200.xlsx    # not committed: contains listing text
+price_sample: 2000           # listings used to test whether the fields lower price error
+seed: 42
+
+prompt_version: v1
+prompt: |
+  You read the description line of a used-car listing (German or English) and return JSON.
+  Use only what the text says. Do not use your own knowledge of the car.
+  trim: the version or equipment line as written (for example S line, AMG Line, Style).
+    Engine size, gearbox or a single feature such as Navi is not a trim. If none is named: "unknown".
+  all_wheel: "yes" if the text says Allrad, 4x4, 4WD, AWD, quattro, 4Motion, xDrive or 4MATIC; else "unknown".
+  hybrid_type: "plug-in" for PHEV or Plug-in; "mild" for MHEV or mild; "full" for full hybrid or Voll-Hybrid;
+    "unclear" if it only says hybrid; "none" if no hybrid is mentioned.
+  warranty: "yes" if Garantie or warranty is mentioned; else "unknown".
+  damage: "yes" for Unfallwagen or Unfallschaden; "no" only if it says unfallfrei; else "unknown".
+
+# Keyword baseline (regular expressions, case-insensitive)
+rules:
+  all_wheel: 'allrad|4x4|\b4wd\b|\bawd\b|quattro|4motion|xdrive|4matic'
+  hybrid_type:            # first match wins
+    plug-in: 'phev|plug.?in'
+    mild: 'mhev|mild'
+    full: 'voll.?hybrid|full hybrid'
+    unclear: 'hybrid'
+  warranty: 'garantie|warranty'
+  damage_yes: 'unfallwagen|unfallschaden'
+  damage_no: 'unfallfrei'
+  # Common equipment lines, longest first at run time. Written by hand, so incomplete.
+  trims: [AMG Line, S line, M Sport, M-Sport, Sport Line, ST-Line, R-Line, R-Dynamic, GT-Line, FR, Style, Ambition, Comfortline,
+          Highline, Trendline, Titanium, Trend, Elegance, Xcellence, Acenta, Allure, Active, Spirit, Vision, Edition, Sport,
+          Elegance, Classic, Comfort, Business, Executive, Life, Cool & Connect, Chili, Intens, Selection, Ultimate, Cupra]

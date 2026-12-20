@@ -1,0 +1,162 @@
+{
+  "rows": 120,
+  "model": "qwen3:8b",
+  "prompt_version": "v1",
+  "invalid": 0,
+  "median_seconds": 9.185500000000001,
+  "part_accuracy": {
+    "rules": {
+      "all models": 0.9166666666666666,
+      "electric": 0.85
+    },
+    "qwen3:8b": {
+      "all models": 0.8166666666666667,
+      "electric": 0.8833333333333333
+    }
+  },
+  "ev_labelled_battery": [
+    5,
+    60,
+    0.03611992405048589,
+    0.18069168468112481
+  ],
+  "ev_rule_battery": [
+    321,
+    3881
+  ],
+  "ev_coded_propulsion": 1,
+  "ev_rule_parts": {
+    "screen_computer": 998,
+    "brakes": 499,
+    "suspension": 490,
+    "unclear": 484,
+    "high_voltage_battery": 321,
+    "doors_body": 226,
+    "steering": 174,
+    "electrical_other": 160,
+    "airbags_seatbelts": 150,
+    "driver_assist": 143,
+    "tires_wheels": 74,
+    "transmission_drivetrain": 74,
+    "engine": 38,
+    "lights": 33,
+    "climate": 16,
+    "fuel_emissions": 1
+  },
+  "scores": {
+    "rules": [
+      {
+        "field": "part",
+        "n": 120,
+        "accuracy": 0.8833333333333333,
+        "n_labelled": 108,
+        "n_found": 108,
+        "precision": 0.8981481481481481,
+        "recall": 0.8981481481481481,
+        "always_empty_accuracy": 0.09999999999999998,
+        "partial_accuracy": null
+      },
+      {
+        "field": "lost_power",
+        "n": 120,
+        "accuracy": 0.9,
+        "n_labelled": 23,
+        "n_found": 19,
+        "precision": 0.7894736842105263,
+        "recall": 0.6521739130434783,
+        "always_empty_accuracy": 0.8083333333333333,
+        "partial_accuracy": null
+      },
+      {
+        "field": "fire_smoke",
+        "n": 120,
+        "accuracy": 1.0,
+        "n_labelled": 3,
+        "n_found": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "always_empty_accuracy": 0.975,
+        "partial_accuracy": null
+      },
+      {
+        "field": "crash",
+        "n": 120,
+        "accuracy": 0.9166666666666666,
+        "n_labelled": 13,
+        "n_found": 23,
+        "precision": 0.5652173913043478,
+        "recall": 1.0,
+        "always_empty_accuracy": 0.8916666666666666,
+        "partial_accuracy": null
+      },
+      {
+        "field": "recall_wait",
+        "n": 120,
+        "accuracy": 0.9583333333333334,
+        "n_labelled": 13,
+        "n_found": 8,
+        "precision": 1.0,
+        "recall": 0.6153846153846154,
+        "always_empty_accuracy": 0.8916666666666666,
+        "partial_accuracy": null
+      }
+    ],
+    "qwen3:8b": [
+      {
+        "field": "part",
+        "n": 120,
+        "accuracy": 0.85,
+        "n_labelled": 108,
+        "n_found": 113,
+        "precision": 0.8584070796460177,
+        "recall": 0.8981481481481481,
+        "always_empty_accuracy": 0.09999999999999998,
+        "partial_accuracy": null
+      },
+      {
+        "field": "lost_power",
+        "n": 120,
+        "accuracy": 0.9166666666666666,
+        "n_labelled": 23,
+        "n_found": 13,
+        "precision": 1.0,
+        "recall": 0.5652173913043478,
+        "always_empty_accuracy": 0.8083333333333333,
+        "partial_accuracy": null
+      },
+      {
+        "field": "fire_smoke",
+        "n": 120,
+        "accuracy": 0.9833333333333333,
+        "n_labelled": 3,
+        "n_found": 5,
+        "precision": 0.6,
+        "recall": 1.0,
+        "always_empty_accuracy": 0.975,
+        "partial_accuracy": null
+      },
+      {
+        "field": "crash",
+        "n": 120,
+        "accuracy": 1.0,
+        "n_labelled": 13,
+        "n_found": 13,
+        "precision": 1.0,
+        "recall": 1.0,
+        "always_empty_accuracy": 0.8916666666666666,
+        "partial_accuracy": null
+      },
+      {
+        "field": "recall_wait",
+        "n": 120,
+        "accuracy": 0.9583333333333334,
+        "n_labelled": 13,
+        "n_found": 16,
+        "precision": 0.75,
+        "recall": 0.9230769230769231,
+        "always_empty_accuracy": 0.8916666666666666,
+        "partial_accuracy": null
+      }
+    ]
+  }
+}
