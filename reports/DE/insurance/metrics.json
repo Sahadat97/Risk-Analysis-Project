@@ -1,0 +1,37 @@
+{
+  "policies": 678013,
+  "claims": 26444,
+  "reported_claims": 36056,
+  "share_of_reported_claims_with_amount": 0.7334146882627025,
+  "claims_above_cap": 88,
+  "cost_share_above_cap": 0.22563021284045673,
+  "largest_claim": 4075400.56,
+  "frequency_deviance": {
+    "no_factors": 0.33092500114966134,
+    "glm": 0.31341754398692173,
+    "boosting": 0.30783563247193657
+  },
+  "severity": {
+    "uncapped": {
+      "mean_predicted": 2175.2538501300396,
+      "mean_actual": 2459.221767265847,
+      "load_per_claim": 0.0
+    },
+    "capped_plus_load": {
+      "mean_predicted": 2219.1920479611604,
+      "mean_actual": 2459.221767265847,
+      "load_per_claim": 476.19685901980245
+    }
+  },
+  "r_check": {
+    "status": "ok",
+    "r_version": "R version 4.2.2 (2022-10-31)",
+    "terms_compared": 23,
+    "terms_python": 23,
+    "terms_r": 23,
+    "max_abs_difference": 6.828866361274777e-09
+  },
+  "severity_cap": 50000,
+  "full_year_scale": 0.8432225982412298,
+  "p_year_with_largest_claim": 0.021306226777746518
+}

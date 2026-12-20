@@ -1,0 +1,10 @@
+[project]
+name = "fleetrisk-lab"
+version = "0.1.0"
+description = "Risk analytics toolkit for a used-car and fleet portfolio, built on public data"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

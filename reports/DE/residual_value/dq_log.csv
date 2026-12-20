@@ -1,0 +1,7 @@
+dataset,rule,rows_before,rows_removed,note
+used_cars,drop unparseable registration date,250748,0,
+used_cars,drop registration after snapshot date,250748,4,snapshot 2023-06-30
+used_cars,drop duplicate listings,250744,9409,"same make, model, registration month, price, power, fuel and mileage"
+used_cars,drop price below 500,241335,103,
+used_cars,drop missing mileage or power,241232,174,needed as model inputs
+used_cars,drop extreme price outliers,241058,338,more than 6.0 robust SDs from the median of the same model and age year

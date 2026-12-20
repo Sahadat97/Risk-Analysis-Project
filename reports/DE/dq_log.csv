@@ -1,0 +1,18 @@
+dataset,rule,rows_before,rows_removed,note
+used_cars,drop rows with unrecognised fuel_type,251079,199,corrupt rows where fields are shifted by one or more columns
+used_cars,convert price to numeric,250880,0,0 unparseable values set to missing
+used_cars,convert mileage_km to numeric,250880,0,0 unparseable values set to missing
+used_cars,convert power_kw to numeric,250880,0,0 unparseable values set to missing
+used_cars,"drop mileage_km outside [0, 500000]",250880,131,implausible values; missing values are kept
+used_cars,"drop power_kw outside [4, 1000]",250749,1,implausible values; missing values are kept
+used_cars,map fuel_type to standard labels,250748,0,0 unmapped
+used_cars,"range check price in [100, 10000000]",250748,0,"0 outside range (flagged, not removed)"
+used_cars,"range check mileage_km in [0, 500000]",250748,0,"0 outside range (flagged, not removed)"
+used_cars,"range check power_kw in [4, 1000]",250748,0,"0 outside range (flagged, not removed)"
+fremtpl2_freq,cap exposure at 1.0,678013,0,1224 values capped (rows kept)
+fremtpl2_freq,"range check claim_count in [0, 50]",678013,0,"0 outside range (flagged, not removed)"
+fremtpl2_freq,"range check exposure in [0, 1.0]",678013,0,"0 outside range (flagged, not removed)"
+fremtpl2_freq,"range check vehicle_age in [0, 100]",678013,0,"0 outside range (flagged, not removed)"
+fremtpl2_freq,"range check driver_age in [18, 110]",678013,0,"0 outside range (flagged, not removed)"
+fremtpl2_sev,"range check claim_amount in [0, 100000000]",26639,0,"0 outside range (flagged, not removed)"
+fremtpl2_sev,claims_without_policy,26639,0,"195 child rows without a parent (logged, not removed)"

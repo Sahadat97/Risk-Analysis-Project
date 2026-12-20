@@ -1,0 +1,7 @@
+dataset,rule,rows_before,rows_removed,note
+nhtsa_complaints,drop repeated complaint for the same model year,63160,0,
+nhtsa_complaints,drop complaint with unreadable incident or filing date,63160,2,
+nhtsa_complaints,drop complaint with incident after filing date,63158,0,
+nhtsa_complaints,drop incident more than a year before the model year,63158,110,model years start in the previous calendar year; earlier is a date error
+nhtsa_recalls,drop recall with unreadable report date,4258,0,
+nhtsa_recalls,"keep one row per campaign, model and model year",4258,3100,a campaign lists several components

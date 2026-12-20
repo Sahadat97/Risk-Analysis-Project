@@ -1,0 +1,76 @@
+{
+  "forecast_vs_actual_median": {
+    "single_models": {
+      "n": 135,
+      "median_ratio": 1.0098391346095805,
+      "p10_ratio": 0.9325955181230668,
+      "p90_ratio": 1.0724876226356665
+    },
+    "pooled_groups": {
+      "n": 30,
+      "median_ratio": 1.0448977414511746,
+      "p10_ratio": 0.965750312962354,
+      "p90_ratio": 1.1726781936253852
+    }
+  },
+  "twin_share_random_holdout": 0.03859992096998939,
+  "portfolio_thin_anchor_share": 0.0114,
+  "n_pooled_ranges": 37,
+  "n_ranges": 215,
+  "n_listings": 240720,
+  "n_train": 192637,
+  "n_test": 48083,
+  "random": {
+    "regression": {
+      "n": 48083,
+      "median_ape": 0.13655601309930573,
+      "mape": 0.21508078239195053,
+      "bias_log": 0.0008648341011796145,
+      "rmse_log": 0.3049107790877019
+    },
+    "boosting": {
+      "n": 48083,
+      "median_ape": 0.08929246624683071,
+      "mape": 0.14880616303182626,
+      "bias_log": 0.0005308559513801059,
+      "rmse_log": 0.22762449144703817
+    }
+  },
+  "unseen_model": {
+    "regression": {
+      "n": 35935,
+      "median_ape": 0.19480634301063554,
+      "mape": 0.306996072713626,
+      "bias_log": 0.14565643009563692,
+      "rmse_log": 0.34418658076071124
+    },
+    "boosting": {
+      "n": 35935,
+      "median_ape": 0.1275423601929691,
+      "mape": 0.19091895664720784,
+      "bias_log": -0.015600554027768346,
+      "rmse_log": 0.2741991716284464
+    }
+  },
+  "percentile_coverage": {
+    "below_p10": 0.11299211779631055,
+    "above_p90": 0.11022606742507747,
+    "inside_p10_p90": 0.776781814778612
+  },
+  "simulation_main": {
+    "rv_total": 164120198.2077413,
+    "expected_loss": 8472015.889126282,
+    "expected_loss_pct_rv": 0.05162079976531902,
+    "p95_loss": 17029890.501178943,
+    "p95_loss_pct_rv": 0.10376474490740452,
+    "p99_loss": 21977613.18673281,
+    "expected_shortfall_95": 20055467.237304315,
+    "expected_shortfall_95_pct_rv": 0.1221998721444289
+  },
+  "ols_r2_log_price": 0.8717130492589894,
+  "assumptions": {
+    "sigma_market": 0.05,
+    "sigma_fuel": 0.05,
+    "rv_uplift": 0.0
+  }
+}

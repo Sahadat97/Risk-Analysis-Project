@@ -1,0 +1,121 @@
+[
+  {
+    "dataset": "used_cars",
+    "rule": "drop rows with unrecognised fuel_type",
+    "rows_before": 251079,
+    "rows_removed": 199,
+    "note": "corrupt rows where fields are shifted by one or more columns"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "convert price to numeric",
+    "rows_before": 250880,
+    "rows_removed": 0,
+    "note": "0 unparseable values set to missing"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "convert mileage_km to numeric",
+    "rows_before": 250880,
+    "rows_removed": 0,
+    "note": "0 unparseable values set to missing"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "convert power_kw to numeric",
+    "rows_before": 250880,
+    "rows_removed": 0,
+    "note": "0 unparseable values set to missing"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "drop mileage_km outside [0, 500000]",
+    "rows_before": 250880,
+    "rows_removed": 131,
+    "note": "implausible values; missing values are kept"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "drop power_kw outside [4, 1000]",
+    "rows_before": 250749,
+    "rows_removed": 1,
+    "note": "implausible values; missing values are kept"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "map fuel_type to standard labels",
+    "rows_before": 250748,
+    "rows_removed": 0,
+    "note": "0 unmapped"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "range check price in [100, 10000000]",
+    "rows_before": 250748,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "range check mileage_km in [0, 500000]",
+    "rows_before": 250748,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "range check power_kw in [4, 1000]",
+    "rows_before": 250748,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "fremtpl2_freq",
+    "rule": "cap exposure at 1.0",
+    "rows_before": 678013,
+    "rows_removed": 0,
+    "note": "1224 values capped (rows kept)"
+  },
+  {
+    "dataset": "fremtpl2_freq",
+    "rule": "range check claim_count in [0, 50]",
+    "rows_before": 678013,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "fremtpl2_freq",
+    "rule": "range check exposure in [0, 1.0]",
+    "rows_before": 678013,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "fremtpl2_freq",
+    "rule": "range check vehicle_age in [0, 100]",
+    "rows_before": 678013,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "fremtpl2_freq",
+    "rule": "range check driver_age in [18, 110]",
+    "rows_before": 678013,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "fremtpl2_sev",
+    "rule": "range check claim_amount in [0, 100000000]",
+    "rows_before": 26639,
+    "rows_removed": 0,
+    "note": "0 outside range (flagged, not removed)"
+  },
+  {
+    "dataset": "fremtpl2_sev",
+    "rule": "claims_without_policy",
+    "rows_before": 26639,
+    "rows_removed": 0,
+    "note": "195 child rows without a parent (logged, not removed)"
+  }
+]

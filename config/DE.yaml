@@ -1,0 +1,180 @@
+# Country configuration. All country-specific facts live here; code holds no country names.
+country: DE
+currency: EUR
+market_name: German        # used in report text
+output_dir: reports/DE
+
+# Standard fuel labels used by every module. Raw label (lowercase) -> standard label.
+# Unmapped raw labels are reported by the data check, never dropped silently.
+fuel_labels:
+  petrol: petrol
+  diesel: diesel
+  electric: electric
+  hybrid: hybrid
+  "diesel hybrid": hybrid
+  "plug-in hybrid": hybrid
+  lpg: lpg
+  cng: cng
+  hydrogen: other
+  ethanol: other
+  other: other
+  unknown: unknown
+
+datasets:
+  used_cars:
+    path: data/raw/germany_used_cars.csv
+    # standard name -> raw column name. Verify against the real file on first load.
+    columns:
+      price: price_in_euro
+      mileage_km: mileage_in_km
+      registration_date: registration_date
+      make: brand
+      model: model
+      fuel_type: fuel_type
+      power_kw: power_kw
+    # Applied in this order, before the checks. Each rule is written to dq_log.csv with its row count.
+    cleaning:
+      valid_fuel_labels: true
+      numeric: [price, mileage_km, power_kw]
+      drop_outside:
+        mileage_km: [0, 500000]   # placeholders such as 999999 and values up to 3.8M km
+        power_kw: [4, 1000]       # keeps real microcars (Citroen Ami 6 kW), drops 1 kW entry errors
+      standardise_fuel: true
+    checks:
+      required: [price, mileage_km, registration_date, make, model, fuel_type]
+      max_missing_share: 0.05
+      ranges:
+        price: [100, 10000000]   # real supercar listings exceed 500k
+        mileage_km: [0, 500000]
+        power_kw: [4, 1000]
+      duplicates_subset: [price, mileage_km, registration_date, make, model, fuel_type, power_kw]
+      max_duplicate_share: 0.10
+      row_count_tolerance: 0.20     # allowed change versus the previous run
+      shift_columns: [price, mileage_km]
+      # Dates must parse and lie in range. Their distribution (vehicle age) is also compared with the previous run.
+      dates:
+        registration_date: {format: "%m/%Y", min: "1995-01-01", max: "2023-12-31"}
+      max_psi: 0.25                 # population stability index vs the previous run
+
+  fremtpl2_freq:
+    path: data/raw/freMTPL2freq.csv
+    columns:
+      policy_id: IDpol
+      claim_count: ClaimNb
+      exposure: Exposure
+      area: Area
+      vehicle_power: VehPower
+      vehicle_age: VehAge
+      driver_age: DrivAge
+      bonus_malus: BonusMalus
+      vehicle_brand: VehBrand
+      vehicle_gas: VehGas
+      density: Density
+      region: Region
+    cleaning:
+      cap:
+        exposure: 1.0   # 1,224 policies have exposure above 1 (max 2.01); capped, rows kept
+    checks:
+      required: [policy_id, claim_count, exposure, vehicle_age, driver_age, bonus_malus]
+      max_missing_share: 0.0
+      ranges:
+        claim_count: [0, 50]
+        exposure: [0, 1.0]
+        vehicle_age: [0, 100]
+        driver_age: [18, 110]
+      unique_key: policy_id
+      row_count_tolerance: 0.05
+
+  fremtpl2_sev:
+    path: data/raw/freMTPL2sev.csv
+    columns:
+      policy_id: IDpol
+      claim_amount: ClaimAmount
+    checks:
+      required: [policy_id, claim_amount]
+      max_missing_share: 0.0
+      ranges:
+        claim_amount: [0, 100000000]
+      row_count_tolerance: 0.05
+
+# Cross-dataset checks (insurance data is known to be inconsistent, so these are counted and logged)
+relations:
+  - name: claims_without_policy
+    child: fremtpl2_sev
+    parent: fremtpl2_freq
+    key: policy_id
+
+# Module settings. Country-specific assumptions live here, not in code.
+modules:
+  residual_value:
+    dataset: used_cars
+    # The Kaggle file has no listing date. Newest registrations are 2023-06, so the scrape is read as a
+    # mid-2023 snapshot. This is an assumption: change it if the real scrape date is known.
+    snapshot_date: "2023-06-30"
+    horizon_months: 36
+    min_price: 500                # below this, listings are treated as placeholders or non-comparable
+    outlier_robust_z: 6.0         # drop listings this many robust SDs from the median of the same model and age year
+    min_model_listings: 300       # models with fewer listings are pooled into '<make>|other'
+    holdout_share: 0.2
+    seed: 42
+    lease_start_max_age_months: 12  # the simulated portfolio is bought from vehicles this young
+    simulation:
+      n_vehicles: 5000
+      n_years: 10000              # number of simulated portfolio outcomes
+      # ASSUMPTIONS, not estimated: the data has no time dimension, so market-wide price moves cannot be measured.
+      sigma_market: 0.05          # log-price shock shared by all vehicles
+      sigma_fuel: 0.05            # extra log-price shock shared within a fuel type
+      rv_uplift: 0.0              # contract residual value = median forecast x (1 + uplift)
+
+  service_risk:
+    # NHTSA complaints and recalls (US market, bulk files). Models also sold in Europe. NHTSA uses many names per model
+    # (for example 328I, C300), so `nhtsa_pattern` is matched against NHTSA's model field.
+    model_years: [2010, 2020]
+    early_life_years: 5            # all cohorts are compared over the same first 5 years of life
+    min_complaints_per_model_year: 10   # fewer: the model was not sold that year (stray records)
+    min_listings_for_retention: 30 # German listings needed in both age groups to compute value retained
+    models:
+      - {make: "BMW", model: "3 SERIES", nhtsa_pattern: '^(3 SERIES|M?3(16|18|20|23|25|28|30|35|40)(I|D|E|XI|XD|IS)?( .*)?|ACTIVE ?HYBRID 3)$', family: executive, powertrain: combustion, listing: {make: bmw, pattern: "^BMW 3\\d\\d"}}
+      - {make: "BMW", model: "X3", nhtsa_pattern: '^X3( SAV)?$', family: suv, powertrain: combustion, listing: {make: bmw, pattern: "^BMW X3"}}
+      - {make: "AUDI", model: "A4", nhtsa_pattern: '^A4( ALLROAD| AVANT)?$', family: executive, powertrain: combustion, listing: {make: audi, pattern: "^Audi A4"}}
+      - {make: "AUDI", model: "Q5", nhtsa_pattern: '^Q5( E| HYBRID)?$', family: suv, powertrain: combustion, listing: {make: audi, pattern: "^Audi Q5"}}
+      - {make: "MERCEDES-BENZ", model: "C-CLASS", nhtsa_pattern: '^(C-CLASS|C ?(180|200|204(\.9)?|205|220|250|300|350|400|450|63)( ?E| ?D)?( 4MATIC)?)$', family: executive, powertrain: combustion, listing: {make: mercedes-benz, pattern: "^Mercedes-Benz C \\d"}}
+      - {make: "VOLKSWAGEN", model: "GOLF", nhtsa_pattern: '^(GOLF|GTI|GOLF R|GOLF SPORTS?WAGEN|GOLF ALLTRACK)$', family: compact, powertrain: combustion, listing: {make: volkswagen, pattern: "^Volkswagen Golf(?: Variant| GTI)?$"}}
+      - {make: "VOLKSWAGEN", model: "TIGUAN", nhtsa_pattern: '^TIGUAN( LIMITED)?$', family: suv, powertrain: combustion, listing: {make: volkswagen, pattern: "^Volkswagen Tiguan$"}}
+      - {make: "VOLKSWAGEN", model: "PASSAT", nhtsa_pattern: '^PASSAT( WAGON| TDI)?$', family: executive, powertrain: combustion, listing: {make: volkswagen, pattern: "^Volkswagen Passat(?: Variant)?$"}}
+      - {make: "FORD", model: "FOCUS", nhtsa_pattern: '^FOCUS( RS)?$', family: compact, powertrain: combustion, listing: {make: ford, pattern: "^Ford Focus$"}}
+      - {make: "FORD", model: "FIESTA", nhtsa_pattern: '^FIESTA$', family: compact, powertrain: combustion, listing: {make: ford, pattern: "^Ford Fiesta$"}}
+      - {make: "TOYOTA", model: "COROLLA", nhtsa_pattern: '^COROLLA( IM| HATCHBACK| HYBRID)?$', family: compact, powertrain: combustion, listing: {make: toyota, pattern: "^Toyota Corolla$"}}
+      - {make: "TOYOTA", model: "PRIUS", nhtsa_pattern: '^PRIUS( PRIME| PLUG-IN HYBRID)?$', family: compact, powertrain: hybrid, listing: {make: toyota, pattern: "^Toyota Prius$"}}
+      - {make: "TOYOTA", model: "RAV4", nhtsa_pattern: '^RAV4( HYBRID)?$', family: suv, powertrain: combustion, listing: {make: toyota, pattern: "^Toyota RAV 4$"}}
+      - {make: "HONDA", model: "CIVIC", nhtsa_pattern: '^CIVIC( SI| HATCHBACK| TYPE R| HYBRID)?$', family: compact, powertrain: combustion, listing: {make: honda, pattern: "^Honda Civic$"}}
+      - {make: "HYUNDAI", model: "TUCSON", nhtsa_pattern: '^TUCSON$', family: suv, powertrain: combustion, listing: {make: hyundai, pattern: "^Hyundai TUCSON$"}}
+      - {make: "KIA", model: "SPORTAGE", nhtsa_pattern: '^SPORTAGE$', family: suv, powertrain: combustion, listing: {make: kia, pattern: "^Kia Sportage$"}}
+      - {make: "MAZDA", model: "MAZDA3", nhtsa_pattern: '^(MAZDA3|MAZDASPEED3)$', family: compact, powertrain: combustion, listing: {make: mazda, pattern: "^Mazda 3$"}}
+      - {make: "NISSAN", model: "LEAF", nhtsa_pattern: '^LEAF$', family: compact, powertrain: electric, listing: {make: nissan, pattern: "^Nissan Leaf$"}}
+      - {make: "TESLA", model: "MODEL S", nhtsa_pattern: '^MODEL S$', family: executive, powertrain: electric, listing: null}
+      - {make: "VOLVO", model: "XC60", nhtsa_pattern: '^XC60(PHEV)?$', family: suv, powertrain: combustion, listing: {make: volvo, pattern: "^Volvo XC60$"}}
+
+  insurance:
+    # French motor liability data (freMTPL2). Used to show the method: the numbers do not transfer to another market.
+    frequency_dataset: fremtpl2_freq
+    severity_dataset: fremtpl2_sev
+    data_note: "French motor liability data for private cars (freMTPL2). It shows the method. The numbers do not transfer to a fleet or leasing book or another country."
+    data_short: "French private motor liability"   # used in the report and slides
+    data_limit: "French private motor liability, not fleet or leasing damage cover."
+    claim_count_cap: 4          # a few policies report up to 16 claims in under a year; capped and logged
+    severity_cap: 50000         # EUR; claims above are capped, the excess is added back as a flat load
+    holdout_share: 0.2
+    seed: 42
+    simulation:
+      n_vehicles: 5000
+      n_years: 10000
+      sigma_year: 0.10          # ASSUMPTION for a sensitivity only: year-to-year swing in claim frequency (no claim dates in data)
+
+  powertrain:
+    fuel_types: [petrol, diesel, hybrid, electric]   # listings do not separate plug-in from full hybrids
+    baseline_fuel: petrol
+    max_age_months: 96          # same age window for every fuel type (few electric cars are older)
+    start: {age_years: 0.5, mileage_km: 5000}
+    end: {age_years: 3.0, mileage_km: 45000}         # a typical 36-month lease
+    min_listings: 1000

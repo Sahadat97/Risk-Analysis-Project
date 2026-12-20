@@ -1,0 +1,44 @@
+[
+  {
+    "dataset": "nhtsa_complaints",
+    "rule": "drop repeated complaint for the same model year",
+    "rows_before": 63160,
+    "rows_removed": 0,
+    "note": ""
+  },
+  {
+    "dataset": "nhtsa_complaints",
+    "rule": "drop complaint with unreadable incident or filing date",
+    "rows_before": 63160,
+    "rows_removed": 2,
+    "note": ""
+  },
+  {
+    "dataset": "nhtsa_complaints",
+    "rule": "drop complaint with incident after filing date",
+    "rows_before": 63158,
+    "rows_removed": 0,
+    "note": ""
+  },
+  {
+    "dataset": "nhtsa_complaints",
+    "rule": "drop incident more than a year before the model year",
+    "rows_before": 63158,
+    "rows_removed": 110,
+    "note": "model years start in the previous calendar year; earlier is a date error"
+  },
+  {
+    "dataset": "nhtsa_recalls",
+    "rule": "drop recall with unreadable report date",
+    "rows_before": 4258,
+    "rows_removed": 0,
+    "note": ""
+  },
+  {
+    "dataset": "nhtsa_recalls",
+    "rule": "keep one row per campaign, model and model year",
+    "rows_before": 4258,
+    "rows_removed": 3100,
+    "note": "a campaign lists several components"
+  }
+]

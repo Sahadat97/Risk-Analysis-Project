@@ -1,0 +1,5 @@
+dataset,rule,rows_before,rows_removed,note
+claims,drop claims without a policy,26639,195,
+claims,drop claims with no positive amount,26444,0,
+policies,flag claim count that disagrees with the claims file,678013,0,9117 policies flagged (kept)
+policies,cap claim count at 4,678013,0,9 policies capped (kept)

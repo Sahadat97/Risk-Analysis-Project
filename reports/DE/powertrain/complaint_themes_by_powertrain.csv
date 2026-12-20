@@ -1,0 +1,28 @@
+theme,powertrain,complaints,share,all_complaints,models
+traction battery,combustion,1,3.8779229844495286e-05,25787,17
+traction battery,electric,0,0.0,1661,2
+traction battery,hybrid,0,0.0,2817,1
+charging,combustion,0,0.0,25787,17
+charging,electric,0,0.0,1661,2
+charging,hybrid,0,0.0,2817,1
+hybrid or electric drive,combustion,1,3.8779229844495286e-05,25787,17
+hybrid or electric drive,electric,0,0.0,1661,2
+hybrid or electric drive,hybrid,20,0.007099751508697196,2817,1
+12V/low-voltage battery,combustion,11,0.00042657152828944815,25787,17
+12V/low-voltage battery,electric,5,0.0030102347983142685,1661,2
+12V/low-voltage battery,hybrid,2,0.0007099751508697196,2817,1
+drivetrain (power train),combustion,6458,0.25043626633575056,25787,17
+drivetrain (power train),electric,48,0.028898254063816978,1661,2
+drivetrain (power train),hybrid,113,0.04011359602413916,2817,1
+engine,combustion,4634,0.17970295109939116,25787,17
+engine,electric,27,0.01625526791089705,1661,2
+engine,hybrid,130,0.04614838480653177,2817,1
+electrical system (any),combustion,3032,0.11757862488850972,25787,17
+electrical system (any),electric,420,0.25285972305839854,1661,2
+electrical system (any),hybrid,214,0.07596734114305999,2817,1
+brakes,combustion,1916,0.07430100438205298,25787,17
+brakes,electric,226,0.13606261288380495,1661,2
+brakes,hybrid,1655,0.5875044373446929,2817,1
+suspension and steering,combustion,2645,0.10257106293869003,25787,17
+suspension and steering,electric,550,0.33112582781456956,1661,2
+suspension and steering,hybrid,64,0.022719204827831026,2817,1

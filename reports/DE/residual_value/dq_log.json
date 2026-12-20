@@ -1,0 +1,44 @@
+[
+  {
+    "dataset": "used_cars",
+    "rule": "drop unparseable registration date",
+    "rows_before": 250748,
+    "rows_removed": 0,
+    "note": ""
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "drop registration after snapshot date",
+    "rows_before": 250748,
+    "rows_removed": 4,
+    "note": "snapshot 2023-06-30"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "drop duplicate listings",
+    "rows_before": 250744,
+    "rows_removed": 9409,
+    "note": "same make, model, registration month, price, power, fuel and mileage"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "drop price below 500",
+    "rows_before": 241335,
+    "rows_removed": 103,
+    "note": ""
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "drop missing mileage or power",
+    "rows_before": 241232,
+    "rows_removed": 174,
+    "note": "needed as model inputs"
+  },
+  {
+    "dataset": "used_cars",
+    "rule": "drop extreme price outliers",
+    "rows_before": 241058,
+    "rows_removed": 338,
+    "note": "more than 6.0 robust SDs from the median of the same model and age year"
+  }
+]

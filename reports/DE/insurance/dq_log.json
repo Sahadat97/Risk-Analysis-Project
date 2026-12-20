@@ -1,0 +1,30 @@
+[
+  {
+    "dataset": "claims",
+    "rule": "drop claims without a policy",
+    "rows_before": 26639,
+    "rows_removed": 195,
+    "note": ""
+  },
+  {
+    "dataset": "claims",
+    "rule": "drop claims with no positive amount",
+    "rows_before": 26444,
+    "rows_removed": 0,
+    "note": ""
+  },
+  {
+    "dataset": "policies",
+    "rule": "flag claim count that disagrees with the claims file",
+    "rows_before": 678013,
+    "rows_removed": 0,
+    "note": "9117 policies flagged (kept)"
+  },
+  {
+    "dataset": "policies",
+    "rule": "cap claim count at 4",
+    "rows_before": 678013,
+    "rows_removed": 0,
+    "note": "9 policies capped (kept)"
+  }
+]

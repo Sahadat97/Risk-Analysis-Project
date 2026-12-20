@@ -1,0 +1,30 @@
+# data (raw files are large and licence-restricted: never commit)
+data/raw/*
+data/clean/*
+!data/raw/.gitkeep
+!data/clean/.gitkeep
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+# os / editor
+.DS_Store
+.idea/
+.vscode/
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# local only: planning notes, and tables derived from the scraped listings
+HANDOFF.md
+Risk analytics portfolio project from A to Z BMW Financial Services internship.md
+reports/*/deliverables/powerbi/*.csv
+Project Instruction/
+
+# local settings and generated deliverables
+.claude/
+reports/*/deliverables/

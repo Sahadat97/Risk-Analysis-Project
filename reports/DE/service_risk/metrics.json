@@ -1,0 +1,24 @@
+{
+  "complaints": 63048,
+  "recalls": 1158,
+  "pull_year": 2026,
+  "model_years_used": [
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020
+  ],
+  "early_life_years": 5,
+  "source_files_dated": {
+    "FLAT_CMPL.zip": "2026-12-20",
+    "FLAT_RCL_POST_2010.zip": "2026-12-20"
+  },
+  "models_without_recalls": []
+}
