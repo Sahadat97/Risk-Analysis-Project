@@ -46,6 +46,7 @@ class Agent:
     def run(self, question: str, history: list[dict] | None = None) -> dict:
         """history: earlier {role, content} turns of the conversation, without tool calls."""
         start, specs, steps, seen, reminded = time.time(), self.tools.specs(), [], set(), False
+        self.tools.proposal = None
         messages = [{"role": "system", "content": self.system}, *(history or []), {"role": "user", "content": question}]
         answer, stopped = STOPPED, "step limit"
         for _ in range(self.s["max_steps"]):
@@ -57,7 +58,7 @@ class Agent:
                 if self.s.get("require_tool") and not any(s["kind"] == "tool" for s in steps) and not reminded:
                     reminded = True  # v2: one reminder, then whatever it says stands
                     steps.append({"kind": "reminder"})
-                    messages.append({"role": "user", "content": LOOK_FIRST})
+                    messages.append({"role": "user", "content": self.s.get("reminder") or LOOK_FIRST})
                     continue
                 answer, stopped = (message.get("content") or "").strip() or STOPPED, None
                 break
@@ -78,7 +79,8 @@ class Agent:
                 steps.append({"kind": "tool", "tool": name, "args": args, "error": error, "seconds": round(time.time() - t, 2)})
                 messages.append({"role": "tool", "tool_name": name, "content": result[: self.s["max_tool_chars"]]})
         run = {"question": question, "answer": answer, "stopped": stopped, "steps": steps, "seconds": round(time.time() - start, 2),
-               "model": self.s["model"], "prompt_version": self.s["prompt_version"], "filters": dict(self.tools.state)}
+               "model": self.s["model"], "prompt_version": self.s["prompt_version"],
+               "filters": self.tools.filters, "proposal": self.tools.proposal}
         if self.log:
             with self.log.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), **run}, default=str) + "\n")

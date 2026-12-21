@@ -3,7 +3,8 @@
 A risk analytics toolkit for a used-car and fleet portfolio: residual value, service risk,
 self-funded insurance and electric versus combustion vehicles, run from one configuration file
 per country. Three AI stages on top use a local language model to read free text, answer
-questions from documents with sources, and drive the dashboard as a tool-using agent.
+questions from documents with sources, and drive the dashboard as a tool-using agent. The
+agent's tools are written once and also served as a typed HTTP API and an MCP server.
 
 This is a personal portfolio project built **only on public data**. It demonstrates method;
 none of the figures is an estimate for a real lessor's portfolio.
@@ -32,7 +33,8 @@ leaves the computer. Each stage is measured against a simple baseline and has it
 | 1A. Extraction from listing text | Does an LLM read trim, drive and warranty from advert headlines better than keyword rules? | Not clearly (e.g. trim 55% vs rules 60%); about 7.5 days for all listings vs seconds. Extracted fields barely lower price error (rules on all listings: −0.22 points) | 200 labels written by an AI assistant, not checked by a person |
 | 1B. Extraction from complaint text | What does complaint text show that NHTSA's codes miss? | 8% of electric-model complaints (5 of 60) concern the drive battery or charging; the codes flag 1 of 3,881 | Small labelled set; rules written after reading it |
 | 2. Question answering with sources (RAG) | Can questions be answered from 63,534 reports, recalls and complaints, with sources? | Right document in the top 5 for 75% of questions (keyword search alone 53%). Quote, number and second-model checks cut wrong answers from 23% to 12% on 40 new questions, withholding 7 right answers | Questions written by an AI assistant; small test sets |
-| 3. Agent over the dashboard | Can an agent change the dashboard and answer from the results? | Always right on filter changes and listing numbers. Sending the model back once when it answers without a tool raised right answers on 25 new tasks from 11 to 17, but tripled the time per task (3.3 to 9.5 s) and once caused an unrequested filter reset | 25 tasks per set, written by an AI assistant; answers also read by hand |
+| 3. Agent over the dashboard | Can an agent change the dashboard and answer from the results? | Always right on filter changes and listing numbers. Sending the model back once when it answers without a tool raised right answers on 25 new tasks from 11 to 17, but tripled the time per task (3.3 to 9.5 s). Told to ask when a request leaves something out, it asked first in 6 of 6 such tasks, but the look-up reminder then made it guess in 4: right answers stayed at 17 of 25, wrong fell from 7 to 5 | 25 tasks per set, written by an AI assistant; answers also read by hand |
+| 3b. Same tools as API and MCP server | Does it matter how the agent reaches its tools? | Through the HTTP API or the MCP server, all 25 test answers matched direct calls; under 0.1 s per tool call against about 2 s per model call | Replies reused from cache where the input was identical; one laptop |
 
 Write-ups: `reports/DE/extraction/findings.md`, `findings_complaints.md`, `reports/DE/rag/findings.md`
 and `reports/DE/agent/findings.md`.
@@ -43,6 +45,14 @@ logged with its time, tokens and errors. Each stage is scored on a saved test se
 designed after reading one set's answers is reported on a new set written beforehand. Unit tests
 replace the model with fixed replies, so they run without Ollama.
 
+**One tool layer, three ways in.** The agent's five tools live once in `src/tools`, with Pydantic
+input and output models. The agent can call them directly, through a read-only FastAPI service
+(`src/api`) or through an MCP server (`src/mcp_server`), set in `config/agent/DE.yaml` or with
+`--backend`. The tool descriptions and schemas come from one place, so the model sees the same
+tools on every route. Bad input gets HTTP 422 (or an MCP error result) naming `missing_fields`
+and `invalid_fields`. The agent never changes the dashboard itself: it suggests filters, and the
+user applies them.
+
 ## Dashboard
 
 **[📊 FleetRisk Lab Dashboard](http://localhost:8501)**
@@ -51,7 +61,8 @@ Explore the results yourself: pick a make, fuel type or vehicle age and see how 
 value ranges change, then look through service risk, insurance loss and the electric versus
 combustion comparison. The **assistant** panel takes requests in plain words ("show BMW diesel
 cars under 5 years", "what share of EV complaints are about the battery?"); it needs Ollama
-running, and each answer lists the tools it used.
+running, and each answer lists the tools it used. Filters it suggests change the dashboard only
+when you click **Apply filters**.
 
 The link works only on your own computer while the dashboard is running. There is no hosted
 version, because the data is not included in this repository. After following
@@ -73,6 +84,7 @@ streamlit run dashboard/app.py --server.address localhost
 | AI 1 | Text extraction | JSON-schema extraction from listing and complaint text, scored against keyword rules |
 | AI 2 | RAG | BM25 and embedding search, reciprocal rank fusion, LLM reranking, cited answers with quote and number checks |
 | AI 3 | Agent | Tool-calling loop over the filters, listing statistics, module results and the RAG, with argument checks and a step limit |
+| Tools | API and MCP server | One typed tool layer (Pydantic), served read-only by FastAPI and by an MCP server, with a missing-input contract |
 
 ## Getting started
 
@@ -128,6 +140,16 @@ python -m src.modules.rag.run --country DE --eval test             # or --ask "y
 python -m src.modules.agent.run --country DE --eval test           # or --ask "your request"
 ```
 
+Options for the agent: `--version v1|v2|v3` (prompt), `--eval dev|test|test2` (task set) and
+`--backend direct|api|mcp`. Serve the tools to other programs on this computer:
+
+```bash
+python -m src.api --country DE --port 8000      # HTTP API, docs at http://127.0.0.1:8000/docs
+python -m src.mcp_server --country DE           # MCP server over stdio, for an MCP client
+```
+
+Both load the listings and the document search index once at start (about 10 seconds) and listen on this computer only.
+
 If a check fails, no model runs; see `reports/DE/data_checks.md`. A single module can be run on
 its own with `python -m src.modules.<name>.run --country DE`, where `<name>` is
 `residual_value`, `service_risk`, `insurance` or `powertrain`.
@@ -147,6 +169,7 @@ its own with `python -m src.modules.<name>.run --country DE`, where `<name>` is
 | `config/` | One YAML file per country: paths, column names, fuel labels, rules, check limits, module settings; prompts, settings and test sets of the AI stages in `extraction/`, `rag/` and `agent/` |
 | `src/pipeline/` | Config and data loading, validation, data quality log |
 | `src/modules/` | One package per risk module, plus `extraction`, `rag` and `agent` |
+| `src/tools/`, `src/api/`, `src/mcp_server/` | The agent's tools as typed functions, and the HTTP API and MCP server that serve them |
 | `dashboard/` | Streamlit app |
 | `tests/` | pytest suite, with a GitHub Actions workflow in `.github/` |
 | `runbook/` | How to add a country |
@@ -164,7 +187,9 @@ names, and a test enforces this.
 - AI stages: labels, test questions and test tasks were written by an AI assistant and not
   checked by a person, so scores measure agreement with them. Test sets are small (25 to 200
   items), so differences of a few items are noise. A small local model checking its own answers
-  also rejects right ones.
+  also rejects right ones. The agent still guesses in some requests that leave something out,
+  and once lost an earlier turn's context; its filter suggestions need a click to take effect.
+- The API and MCP server have no authentication and are meant for this computer only.
 - Country rollout is tested end to end on a synthetic second market only. No second real
   dataset has been used, and no independent review has taken place.
 

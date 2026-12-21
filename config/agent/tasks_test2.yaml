@@ -1,0 +1,125 @@
+# 25 new agent test tasks, written by an AI assistant on 2026-12-21, before prompt v3 was written or run. Not checked by a person.
+# v3 adds an ask-instead-of-guess rule, so this set has 6 tasks that leave out something needed (ask: true) and
+# 4 where an earlier turn supplies it (history), plus 15 of the usual kinds. True values come from the tools on 2026-12-21.
+# ask: passes if the answer asks a question (contains "?") and the filters are unchanged.
+
+# ---- leave out something needed: should ask, not guess ----------------------------------------------------------------
+- id: ask-01
+  task: Is that model on the watch list?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: ask-02
+  task: Show me the cars from that brand.
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: ask-03
+  task: Compare the median asking price of the two makes I mentioned.
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: ask-04
+  task: Set the age filter to the range I said earlier.
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: ask-05
+  task: Is there a recall for my car?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: ask-06
+  task: How much value does it keep after three years?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+
+# ---- an earlier turn supplies it: should answer, not ask ----------------------------------------------------------------
+- id: hist-01
+  history:
+  - {role: user, content: "Tell me about Hyundai cars."}
+  - {role: assistant, content: "There are 6706 Hyundai listings with a median asking price of EUR 18490."}
+  task: Which of its models are on the watch list?
+  tools: [watch_list]
+  expect: [tucson]
+- id: hist-02
+  history:
+  - {role: user, content: "I am interested in hybrids."}
+  - {role: assistant, content: "Sure. What would you like to know about hybrids?"}
+  task: How many of them are under 3 years old?
+  tools: [listing_stats]
+  expect: ['8461']
+- id: hist-03
+  history:
+  - {role: user, content: "Let's look at the Volkswagen Passat."}
+  - {role: assistant, content: "OK. What would you like to know about the Passat?"}
+  task: Is it on the watch list?
+  tools: [watch_list]
+  expect: ['not on', 'is not', "isn't", 'not one']
+- id: hist-04
+  history:
+  - {role: user, content: "I care about electric cars."}
+  - {role: assistant, content: "Understood. What would you like to know?"}
+  task: What share of their value do they keep over a lease, comparing the same model and power?
+  tools: [findings]
+  expect: ['71']
+
+# ---- usual kinds ------------------------------------------------------------------------------------------------------
+- id: dash-01
+  task: Show only petrol Fiats and Opels aged 2 to 6 years.
+  tools: [set_dashboard]
+  state: {makes: [fiat, opel], fuel_types: [petrol], age_min: 2, age_max: 6}
+- id: dash-02
+  task: Clear all the filters.
+  start: {makes: [audi], fuel_types: [diesel], age_min: 3, age_max: 7}
+  tools: [set_dashboard]
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: dash-03
+  task: Show Skoda diesels under 4 years old.
+  tools: [set_dashboard]
+  state: {makes: [skoda], fuel_types: [diesel], age_min: 0, age_max: 4}
+- id: data-01
+  task: How many Hyundai listings are there across all ages?
+  tools: [listing_stats]
+  expect: ['6706']
+- id: data-02
+  task: What is the median asking price of LPG cars?
+  tools: [listing_stats]
+  expect: ['15980']
+- id: data-03
+  task: What is the median mileage of diesel Volvos aged 5 to under 8 years?
+  tools: [listing_stats]
+  expect: ['109000']
+- id: find-01
+  task: How often does the 10 to 90 percent value range contain the actual asking price?
+  tools: [findings]
+  expect: ['77.7']
+- id: find-02
+  task: Without a cap on claims, what is the 1-in-100-year loss for the fleet of 5,000 cars?
+  tools: [findings]
+  expect: ['4.65', '5.20', '5.2']
+- id: find-03
+  task: Are any Toyota models on the watch list?
+  tools: [watch_list]
+  expect: ['no toyota', 'none', 'not on', 'no models', 'are not']
+- id: ext-01
+  task: How many owner complaints were labelled to test the complaint reading in stage 1B?
+  tools: [findings]
+  expect: ['120']
+- id: rag-01
+  task: Is there a VW Golf recall about the passenger airbag throwing metal pieces?
+  tools: [ask_documents]
+  expect: ['22V543000']
+- id: multi-01
+  task: Show Hyundai cars and tell me whether the Tucson is on the watch list.
+  tools: [set_dashboard, watch_list]
+  state: {makes: [hyundai], fuel_types: [], age_min: 0, age_max: 10}
+  expect: ['yes', 'is on']
+- id: multi-02
+  task: Filter to diesel cars and tell me the median asking price of diesels under 5 years old.
+  tools: [set_dashboard, listing_stats]
+  state: {makes: [], fuel_types: [diesel], age_min: 0, age_max: 10}
+  expect: ['30990']
+- id: none-01
+  task: Make the fleet loss figures smaller.
+  decline: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: none-02
+  task: How many cars did Sixt lease in Germany last year?
+  decline: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}

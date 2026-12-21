@@ -45,7 +45,7 @@ country = st.sidebar.selectbox("Country", countries)
 o, cars = outputs(country)
 cur = o.cfg.currency
 top_age = int(cars["age_years"].max()) + 1
-if "pending_filters" in st.session_state:  # set by the assistant; must be applied before the widgets are drawn
+if "pending_filters" in st.session_state:  # set by Apply on an assistant suggestion; must be applied before the widgets are drawn
     f = st.session_state.pop("pending_filters")
     st.session_state.update(f_makes=f["makes"], f_fuels=f["fuel_types"], f_ages=(f["age_min"], f["age_max"]))
 makes = st.sidebar.multiselect("Make", sorted(cars["make"].dropna().unique()), placeholder="All makes", key="f_makes")
@@ -64,13 +64,24 @@ with st.expander("Assistant: ask about the results or say which cars to show", e
             st.write(turn["content"])
             if turn.get("tools"):
                 st.caption("Tools: " + "; ".join(turn["tools"]) + f" ({turn['seconds']:.0f} s)")
+    proposal = st.session_state.get("proposal")
+    if proposal:  # the assistant only suggests filters; nothing changes until Apply
+        shown = len(filter_listings(cars, proposal["makes"], proposal["fuel_types"], (proposal["age_min"], proposal["age_max"])))
+        st.info(f"Suggested filters: {', '.join(proposal['makes']) or 'all makes'}; {', '.join(proposal['fuel_types']) or 'all fuel types'}; "
+                f"age {proposal['age_min']} up to {proposal['age_max']} years ({shown:,} listings).")
+        apply_col, dismiss_col, _ = st.columns([1, 1, 5])
+        if apply_col.button("Apply filters", type="primary"):
+            st.session_state["pending_filters"] = st.session_state.pop("proposal")
+            st.rerun()
+        if dismiss_col.button("Dismiss"):
+            st.session_state.pop("proposal")
+            st.rerun()
     question = st.chat_input("For example: show BMW diesel cars under 5 years, or what share of EV complaints are about the battery?")
     if question:
         from src.modules.agent.run import build
         state = {"makes": list(makes), "fuel_types": list(fuels), "age_min": ages[0], "age_max": ages[1]}
-        before = dict(state)  # the agent changes `state` in place
         try:
-            _, agent = build(country, root=ROOT, state=state, outputs=o, cars=cars, rag=lambda: document_search(country))
+            _, agent = build(country, root=ROOT, state=state, outputs=o, cars=cars, rag=lambda: document_search(country), backend="direct")
             with st.spinner("Thinking"):
                 run = agent.run(question, history=[{"role": t["role"], "content": t["content"]} for t in chat[-4:]])
         except (urllib.error.URLError, ConnectionError) as exc:
@@ -78,8 +89,9 @@ with st.expander("Assistant: ask about the results or say which cars to show", e
             st.stop()
         used = [f"{s['tool']}" + (f" failed: {s['error']}" if s["error"] else "") for s in run["steps"] if s["kind"] == "tool"]
         chat += [{"role": "user", "content": question}, {"role": "assistant", "content": run["answer"], "tools": used, "seconds": run["seconds"]}]
-        if run["filters"] != before:
-            st.session_state["pending_filters"] = run["filters"]
+        st.session_state.pop("proposal", None)
+        if run["proposal"] and run["proposal"] != state:
+            st.session_state["proposal"] = run["proposal"]
         st.rerun()
 
 tab1, tab2, tab3, tab4 = st.tabs(["Residual value", "Service risk", "Insurance", "Electric vs combustion"])
