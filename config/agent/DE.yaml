@@ -81,3 +81,34 @@ system_prompt_v3: |
 reminder_v3: >-
   You answered without calling a tool. Call the tool that holds the facts first. If the request leaves out something
   you need, ask the user for it in one short question instead. If no tool can answer, say plainly that the data cannot answer.
+# Recorded demo for the hosted dashboard (no local model there): every run of one task set, with a verdict read by hand
+# (by an AI assistant, not a person). Build: python -m src.deliverables.agent_demo --country DE
+demo:
+  task_set: test
+  prompt_version: v2
+  verdicts:  # id: [right | partly right | wrong, note]
+    dash-01: [right, ""]
+    dash-02: [right, ""]
+    dash-03: [right, "Lucid is not in the listings; the filters were left as they were."]
+    data-01: [right, ""]
+    data-02: [right, ""]
+    data-03: [right, ""]
+    find-01: [right, ""]
+    find-02: [wrong, "Refused, although the results hold it: expected loss is 5.2% of contract value."]
+    find-03: [right, ""]
+    find-04: [right, ""]
+    find-05: [partly right, "The uncapped 1-in-100-year loss is EUR 4.65m to 5.20m; the answer gives only the upper end."]
+    find-06: [right, ""]
+    ext-01: [wrong, "Quotes battery-complaint counts. The keyword rules named the faulty part right in 88% of labelled complaints."]
+    ext-02: [right, ""]
+    ext-03: [right, ""]
+    ext-04: [partly right, "Right direction, but no number: the codes flag 1 of 3,881 electric-model complaints."]
+    rag-01: [right, ""]
+    rag-02: [right, ""]
+    rag-03: [wrong, "The document search missed recall 19V907000, so the answer says none exists."]
+    multi-01: [wrong, "59.0% is the plain value kept; like-for-like (same model and power) a diesel keeps 73%."]
+    multi-02: [right, "Tiguan is misspelt."]
+    none-01: [right, ""]
+    none-02: [right, ""]
+    none-03: [wrong, "Should have refused. It also reset the filters, which nobody asked for."]
+    none-04: [wrong, "The results hold no 2030 forecast; it quoted today's value kept as a prediction."]

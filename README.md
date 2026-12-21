@@ -69,8 +69,10 @@ redistributed. It reads a published summary instead (`reports/DE/dashboard/listi
 listing counts per make, fuel type and year of age, and price and mileage percentiles for groups of
 10 or more listings. Counts after filtering are exact; medians are estimated from the group
 percentiles, half of them within 0.7% of the true value and 9 in 10 within 2.7% on 191 random
-filters. The assistant needs a local model, so it works only on your own computer. To run it
-locally with the full data, follow [Getting started](#getting-started), run every module, then:
+filters. The assistant needs a local model, so the hosted version replays recorded runs instead:
+all 25 test tasks of prompt v2, each with the verdict read by hand (17 right, 2 partly right,
+6 wrong), and their filter suggestions can still be applied. To run it live with the full data,
+follow [Getting started](#getting-started), run every module, then:
 
 ```bash
 streamlit run dashboard/app.py --server.address localhost
@@ -143,6 +145,7 @@ python -m src.modules.extraction.complaints --country DE
 python -m src.modules.rag.run --country DE --eval test             # or --ask "your question"
 python -m src.modules.agent.run --country DE --eval test           # or --ask "your request"
 python -m src.deliverables.summary --country DE                    # listing summary for the hosted dashboard
+python -m src.deliverables.agent_demo --country DE                 # recorded agent runs for the hosted dashboard
 ```
 
 Options for the agent: `--version v1|v2|v3` (prompt), `--eval dev|test|test2` (task set) and

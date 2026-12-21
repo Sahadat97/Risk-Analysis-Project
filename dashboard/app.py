@@ -14,6 +14,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from src.deliverables import agent_demo  # noqa: E402
 from src.deliverables import summary as listing_summary  # noqa: E402
 from src.deliverables.data import filter_listings, listings, load  # noqa: E402
 
@@ -42,6 +43,43 @@ def load_config_cached(country: str):
     return load_config(country, root=ROOT)
 
 
+MARK = {"right": "✅", "partly right": "🟡", "wrong": "❌"}
+
+
+def recorded_runs(demo: dict | None) -> None:
+    """Hosted version: replay saved runs of the local model, every one of a test set, with the verdict read by hand."""
+    if demo is None:
+        st.info("The assistant runs a local language model through Ollama, so it works only when you run the dashboard "
+                "on your own computer with the data (see the README).")
+        return
+    c = demo["counts"]
+    st.caption(f"Recorded runs, not live: the assistant needs a local model ({demo['model']}, prompt {demo['prompt_version']}), "
+               f"which the hosted version does not have. These are all {len(demo['runs'])} runs on the '{demo['task_set']}' "
+               f"tasks, recorded on {demo['recorded']} and not re-run here. Verdicts were {demo['verdicts_by']}: "
+               f"{c.get('right', 0)} right, {c.get('partly right', 0)} partly right, {c.get('wrong', 0)} wrong.")
+    runs = demo["runs"]
+    pick = st.selectbox("Recorded request", range(len(runs)), key="demo_pick",
+                        format_func=lambda i: f"{MARK[runs[i]['verdict']]} {runs[i]['question']}")
+    run = runs[pick]
+    with st.chat_message("user"):
+        st.write(run["question"])
+    with st.chat_message("assistant"):
+        st.write(run["answer"])
+        used = [t["tool"] + (f" failed: {t['error']}" if t["error"] else "") for t in run["tools"]]
+        st.caption("Tools: " + ("; ".join(used) or "none") + (" (after being sent back once to look it up)" if run["reminded"] else "")
+                   + f" ({run['seconds']:.0f} s)")
+    verdict = f"Read by hand: {run['verdict']}." + (f" {run['note']}" if run["note"] else "")
+    {"right": st.success, "partly right": st.warning, "wrong": st.error}[run["verdict"]](verdict)
+    f = run["suggested_filters"]
+    if f:
+        shown = int(listing_summary.filter_groups(groups, f["makes"], f["fuel_types"], (f["age_min"], f["age_max"]))["n"].sum())
+        st.info(f"Suggested filters: {', '.join(f['makes']) or 'all makes'}; {', '.join(f['fuel_types']) or 'all fuel types'}; "
+                f"age {f['age_min']} up to {f['age_max']} years ({shown:,} listings).")
+        if st.button("Apply filters", type="primary", key="demo_apply"):
+            st.session_state["pending_filters"] = f
+            st.rerun()
+
+
 countries = sorted(p.parent.name for p in ROOT.glob("reports/*/summary.md"))
 if not countries:
     st.error("No results yet. Run: python -m src.run --country <CC>")
@@ -58,8 +96,8 @@ if not local and groups is None:
     st.stop()
 if not local:
     st.info("Hosted version. The listings are scraped data that may not be published, so listing figures come from a "
-            "published summary: exact counts, estimated medians. The assistant runs a local model and works only when "
-            "you run the dashboard on your own computer.")
+            "published summary: exact counts, estimated medians. The assistant needs a local model, so here it replays "
+            "recorded runs; it runs live only on your own computer.")
 source = cars if local else groups
 cur = o.cfg.currency
 top_age = int(cars["age_years"].max()) + 1 if local else int(groups["age"].max()) + 1
@@ -76,8 +114,7 @@ count = len(view) if local else int(view["n"].sum())
 
 with st.expander("Assistant: ask about the results or say which cars to show", expanded=True):
     if not local:
-        st.info("The assistant runs a local language model through Ollama, so it is available only when you run the "
-                "dashboard on your own computer with the data (see the README).")
+        recorded_runs(agent_demo.read(o))
     else:
         st.caption("Runs a local language model (qwen3:8b) that uses tools: the filters, listing counts, module results, and the "
                    "checked document search from stage 2. It can be wrong; each answer lists the tools it used.")

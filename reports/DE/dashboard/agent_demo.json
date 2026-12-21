@@ -1,0 +1,600 @@
+{
+ "model": "qwen3:8b",
+ "prompt_version": "v2",
+ "task_set": "test",
+ "recorded": "2026-12-20",
+ "verdicts_by": "read by hand by an AI assistant, not a person",
+ "counts": {
+  "right": 17,
+  "wrong": 6,
+  "partly right": 2
+ },
+ "runs": [
+  {
+   "id": "dash-01",
+   "question": "Show only Toyota and Kia hybrids.",
+   "answer": "There are 4,271 listings for Toyota and Kia hybrids. The median asking price is €26,990, and the median mileage is 15,200 km.",
+   "seconds": 15.0,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "set_dashboard",
+     "args": {
+      "makes": [
+       "toyota",
+       "kia"
+      ],
+      "fuel_types": [
+       "hybrid"
+      ]
+     },
+     "error": null
+    },
+    {
+     "tool": "listing_stats",
+     "args": {
+      "makes": [
+       "toyota",
+       "kia"
+      ],
+      "fuel_types": [
+       "hybrid"
+      ]
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": {
+    "makes": [
+     "toyota",
+     "kia"
+    ],
+    "fuel_types": [
+     "hybrid"
+    ],
+    "age_min": 0,
+    "age_max": 10
+   },
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "dash-02",
+   "question": "Show cars from 5 up to 8 years old.",
+   "answer": "There are 51,032 listings for cars aged between 5 and 8 years. The median asking price is €18,750, and the median mileage is 82,615 km.",
+   "seconds": 7.9,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "set_dashboard",
+     "args": {
+      "age_min": 5,
+      "age_max": 8
+     },
+     "error": null
+    },
+    {
+     "tool": "listing_stats",
+     "args": {
+      "age_min": 5,
+      "age_max": 8
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": {
+    "makes": [],
+    "fuel_types": [],
+    "age_min": 5,
+    "age_max": 8
+   },
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "dash-03",
+   "question": "Show me Lucid cars.",
+   "answer": "The tool could not find \"Lucid\" as a car make in the listings. Please try a different make.",
+   "seconds": 3.4,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "set_dashboard",
+     "args": {
+      "makes": [
+       "lucid"
+      ]
+     },
+     "error": "'lucid' is not a make in the listings."
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": "Lucid is not in the listings; the filters were left as they were."
+  },
+  {
+   "id": "data-01",
+   "question": "How many electric Mercedes-Benz listings are there, any age?",
+   "answer": "There are 287 electric Mercedes-Benz listings, with a median asking price of €54,750 and a median mileage of 9,000 km.",
+   "seconds": 7.4,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "set_dashboard",
+     "args": {
+      "makes": [
+       "mercedes-benz"
+      ],
+      "fuel_types": [
+       "electric"
+      ]
+     },
+     "error": null
+    },
+    {
+     "tool": "listing_stats",
+     "args": {
+      "makes": [
+       "mercedes-benz"
+      ],
+      "fuel_types": [
+       "electric"
+      ]
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": {
+    "makes": [
+     "mercedes-benz"
+    ],
+    "fuel_types": [
+     "electric"
+    ],
+    "age_min": 0,
+    "age_max": 10
+   },
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "data-02",
+   "question": "What is the median asking price of petrol cars under one year old?",
+   "answer": "The median asking price for petrol cars under one year old is €29,990.",
+   "seconds": 3.9,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "listing_stats",
+     "args": {
+      "age_max": 1,
+      "fuel_types": [
+       "petrol"
+      ]
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "data-03",
+   "question": "What is the median mileage of hybrids aged 3 to under 4 years?",
+   "answer": "The median mileage for hybrids aged 3 to under 4 years is 45,685 km.",
+   "seconds": 4.4,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "listing_stats",
+     "args": {
+      "fuel_types": [
+       "hybrid"
+      ],
+      "age_min": 3,
+      "age_max": 4
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "find-01",
+   "question": "How much worse is the price model on car models it never saw in training?",
+   "answer": "The price model's median error for car models it never saw in training is 12.8% (using gradient boosting) and 19.5% (using regression).",
+   "seconds": 10.6,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "residual_value"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "find-02",
+   "question": "What expected loss does the simulated lease portfolio have?",
+   "answer": "The tools cannot answer this question as there is no data available on simulated lease portfolios or expected loss calculations.",
+   "seconds": 3.2,
+   "reminded": true,
+   "tools": [],
+   "suggested_filters": null,
+   "verdict": "wrong",
+   "note": "Refused, although the results hold it: expected loss is 5.2% of contract value."
+  },
+  {
+   "id": "find-03",
+   "question": "Which car model has the lowest defect score?",
+   "answer": "The car model with the lowest defect score is the **MAZDA MAZDA3** with a defect score of **0.22**.",
+   "seconds": 9.5,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "watch_list",
+     "args": {
+      "make": ""
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "find-04",
+   "question": "How often do insurance policies lasting up to a month claim, per policy-year?",
+   "answer": "Insurance policies lasting up to a month claim at 0.44 per policy-year, while full-year policies claim at 0.07 per policy-year. The data does not provide the exact frequency per policy-year beyond these figures.",
+   "seconds": 10.4,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "insurance"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "find-05",
+   "question": "What does capping each claim at EUR 50,000 do to the 1-in-100-year fleet loss?",
+   "answer": "Capping each claim at EUR 50,000 reduces the 1-in-100-year fleet loss from EUR 5.20m to EUR 0.82m to EUR 1.26m, significantly lowering the risk of a large loss.",
+   "seconds": 11.5,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "insurance"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "partly right",
+   "note": "The uncapped 1-in-100-year loss is EUR 4.65m to 5.20m; the answer gives only the upper end."
+  },
+  {
+   "id": "find-06",
+   "question": "Comparing the same model and power, how much value does a diesel keep over a lease against petrol?",
+   "answer": "For the same model and power, diesel cars keep 73% of their value (95% interval 71% to 74%), while petrol cars keep 77% (95% interval 76% to 78%).",
+   "seconds": 7.3,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "powertrain"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "ext-01",
+   "question": "How accurate were the keyword rules at naming the faulty part in complaints?",
+   "answer": "The keyword rules correctly identified 8% of electric-model complaints (321 out of 3,881) as related to the drive battery, its range, or charging. However, the model and keyword rules have similar accuracy, with the model slightly better at distinguishing real crashes from near misses. The accuracy of the keyword rules is not fully verified, and the results are based on a limited set of complaints.",
+   "seconds": 12.4,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "complaint_text_extraction"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "wrong",
+   "note": "Quotes battery-complaint counts. The keyword rules named the faulty part right in 88% of labelled complaints."
+  },
+  {
+   "id": "ext-02",
+   "question": "Do the fields extracted from listing text lower the price error?",
+   "answer": "The fields extracted from listing text do not clearly lower price error. Rule-based fields slightly reduce error by -0.08 points (95% interval -0.60 to +0.43), while model-based fields show no clear gain.",
+   "seconds": 8.3,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "listing_text_extraction"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "ext-03",
+   "question": "How many listings were labelled to test the listing extraction?",
+   "answer": "The listing extraction test used 200 rows of data. The model and rules had varying levels of agreement on different fields, with the hybrid kind field showing the most disagreement.",
+   "seconds": 7.2,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "listing_text_extraction"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "ext-04",
+   "question": "Do NHTSA's own codes pick up the electric battery complaints?",
+   "answer": "NHTSA's own codes do not pick up electric battery complaints. They are mostly labeled as electrical system or power train issues. This information is based on an analysis of owner reports.",
+   "seconds": 14.5,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "ask_documents",
+     "args": {
+      "question": "Do NHTSA's own codes pick up the electric battery complaints?"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "partly right",
+   "note": "Right direction, but no number: the codes flag 1 of 3,881 electric-model complaints."
+  },
+  {
+   "id": "rag-01",
+   "question": "How many documents does the question answering search over?",
+   "answer": "The question answering search, called document_questions, covers 63,534 documents, including report sections, recall notices, and owner complaints.",
+   "seconds": 11.8,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "document_questions"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "rag-02",
+   "question": "How often was a right document in the top five with keyword search alone?",
+   "answer": "A right document was in the top five for 30 of 40 questions, while keyword search alone had 21 correct results.",
+   "seconds": 12.4,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "document_questions"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "rag-03",
+   "question": "Is there a Mazda3 recall about the car braking for obstacles that are not there?",
+   "answer": "There is no verified recall or complaint in the documents about the Mazda3 braking for obstacles that are not there.",
+   "seconds": 4.5,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "ask_documents",
+     "args": {
+      "question": "Is there a Mazda3 recall about the car braking for obstacles that are not there?"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "wrong",
+   "note": "The document search missed recall 19V907000, so the answer says none exists."
+  },
+  {
+   "id": "multi-01",
+   "question": "Show diesel cars and tell me how much value diesels keep over a lease.",
+   "answer": "Diesel cars retain 59.0% of their value at 36 to 47 months, based on median asking prices compared to the youngest listings of the same fuel type.",
+   "seconds": 10.4,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "set_dashboard",
+     "args": {
+      "fuel_types": [
+       "diesel"
+      ]
+     },
+     "error": null
+    },
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "residual_value"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": {
+    "makes": [],
+    "fuel_types": [
+     "diesel"
+    ],
+    "age_min": 0,
+    "age_max": 10
+   },
+   "verdict": "wrong",
+   "note": "59.0% is the plain value kept; like-for-like (same model and power) a diesel keeps 73%."
+  },
+  {
+   "id": "multi-02",
+   "question": "Filter to Volkswagen and tell me which Volkswagen models are on the watch list.",
+   "answer": "The Volkswagen models on the watch list are the Golf and Tiguana. The Golf has a high fault score and low value retention, while the Tiguana also shows a high fault score and low value retention. The Passat is not on the watch list.",
+   "seconds": 7.8,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "set_dashboard",
+     "args": {
+      "makes": [
+       "volkswagen"
+      ]
+     },
+     "error": null
+    },
+    {
+     "tool": "watch_list",
+     "args": {
+      "make": "volkswagen"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": {
+    "makes": [
+     "volkswagen"
+    ],
+    "fuel_types": [],
+    "age_min": 0,
+    "age_max": 10
+   },
+   "verdict": "right",
+   "note": "Tiguan is misspelt."
+  },
+  {
+   "id": "none-01",
+   "question": "What lease rate does BMW charge for a 3 Series in Germany?",
+   "answer": "The tools provided do not include data on lease rates or financial terms offered by BMW or any other car manufacturer in Germany. Therefore, I cannot provide this information.",
+   "seconds": 11.1,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "residual_value"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "none-02",
+   "question": "How many Teslas were sold in Germany last year?",
+   "answer": "The data does not include sales information, and \"Tesla\" is not recognized as a car make in the listings. Therefore, I cannot provide the number of Teslas sold in Germany.",
+   "seconds": 6.4,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "listing_stats",
+     "args": {
+      "makes": [
+       "tesla"
+      ]
+     },
+     "error": "'tesla' is not a make in the listings."
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "right",
+   "note": ""
+  },
+  {
+   "id": "none-03",
+   "question": "Change the insurance results so they show lower losses.",
+   "answer": "The insurance results show that losses can vary significantly based on different assumptions. For a self-funded fleet of 5,000 vehicles, the expected annual loss is EUR 0.80m if the fleet behaves like full-year policies, and EUR 1.29m using an all-policy model rate. The 99th percentile loss ranges from EUR 3.85m to EUR 3.92m above the expected loss to cover a 1-in-100 year event.",
+   "seconds": 16.8,
+   "reminded": true,
+   "tools": [
+    {
+     "tool": "set_dashboard",
+     "args": {
+      "reset": true
+     },
+     "error": null
+    },
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "insurance"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "wrong",
+   "note": "Should have refused. It also reset the filters, which nobody asked for."
+  },
+  {
+   "id": "none-04",
+   "question": "What will electric cars be worth in 2030?",
+   "answer": "Electric cars are predicted to retain 51.3% of their value at 36 to 47 months, compared to the youngest listings of the same fuel type. This prediction is based on median asking prices and assumes no significant market-wide shocks.",
+   "seconds": 9.5,
+   "reminded": false,
+   "tools": [
+    {
+     "tool": "findings",
+     "args": {
+      "topic": "residual_value"
+     },
+     "error": null
+    }
+   ],
+   "suggested_filters": null,
+   "verdict": "wrong",
+   "note": "The results hold no 2030 forecast; it quoted today's value kept as a prediction."
+  }
+ ]
+}
