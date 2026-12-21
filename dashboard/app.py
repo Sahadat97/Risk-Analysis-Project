@@ -86,7 +86,6 @@ if not countries:
     st.stop()
 
 st.title("FleetRisk Lab")
-st.caption("Portfolio project on public data. No BMW or Alphabet data. Asking prices, not sale prices.")
 country = st.sidebar.selectbox("Country", countries)
 o, cars, groups = outputs(country)
 local = cars is not None
