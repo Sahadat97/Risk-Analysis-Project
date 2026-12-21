@@ -55,7 +55,7 @@ user applies them.
 
 ## Dashboard
 
-**[📊 FleetRisk Lab Dashboard](http://localhost:8501)**
+**[📊 FleetRisk Lab Dashboard](https://fleetrisklab.streamlit.app)** (hosted) or [on your own computer](http://localhost:8501)
 
 Explore the results yourself: pick a make, fuel type or vehicle age and see how asking prices and
 value ranges change, then look through service risk, insurance loss and the electric versus
@@ -64,9 +64,13 @@ cars under 5 years", "what share of EV complaints are about the battery?"); it n
 running, and each answer lists the tools it used. Filters it suggests change the dashboard only
 when you click **Apply filters**.
 
-The link works only on your own computer while the dashboard is running. There is no hosted
-version, because the data is not included in this repository. After following
-[Getting started](#getting-started) and running every module, start it with:
+The hosted version runs without the listings, which are scraped data that may not be
+redistributed. It reads a published summary instead (`reports/DE/dashboard/listing_summary.csv`):
+listing counts per make, fuel type and year of age, and price and mileage percentiles for groups of
+10 or more listings. Counts after filtering are exact; medians are estimated from the group
+percentiles, half of them within 0.7% of the true value and 9 in 10 within 2.7% on 191 random
+filters. The assistant needs a local model, so it works only on your own computer. To run it
+locally with the full data, follow [Getting started](#getting-started), run every module, then:
 
 ```bash
 streamlit run dashboard/app.py --server.address localhost
@@ -138,6 +142,7 @@ python -m src.modules.extraction.run --country DE --step eda      # also: score,
 python -m src.modules.extraction.complaints --country DE
 python -m src.modules.rag.run --country DE --eval test             # or --ask "your question"
 python -m src.modules.agent.run --country DE --eval test           # or --ask "your request"
+python -m src.deliverables.summary --country DE                    # listing summary for the hosted dashboard
 ```
 
 Options for the agent: `--version v1|v2|v3` (prompt), `--eval dev|test|test2` (task set) and
