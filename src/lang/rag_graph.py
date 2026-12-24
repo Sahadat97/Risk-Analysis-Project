@@ -24,6 +24,8 @@ from src.modules.rag.pipeline import Rag
 from src.modules.rag.run import load_rag
 from src.pipeline.config import load_config
 
+from .tracing import Trace, add_flag
+
 QUERY_SCHEMA = {"type": "object", "required": ["query"], "properties": {"query": {"type": "string"}}}
 RETRY_AFTER = ("quote", "number", "verify", "invalid reply")  # not "declined": then the model found no answer to repair
 
@@ -39,8 +41,9 @@ class RagState(TypedDict, total=False):
 class RetryRag:
     """Has the same `ask` as `Rag`, plus `first` and `query` in its result, so it can stand in for it."""
 
-    def __init__(self, rag: Rag):
-        self.rag, llm = rag, rag.s["llm"]
+    def __init__(self, rag: Rag, trace: Trace | None = None):
+        self.rag, self.trace, llm = rag, trace or Trace(), rag.s["llm"]
+        self.trace.watch_model(rag.llm)
         llm["answer_prompt_retry"] = llm["answer_prompt_v2"] + llm["retry_prompt"]
         g = StateGraph(RagState)
         g.add_node("answer", self._answer)
@@ -70,14 +73,15 @@ class RetryRag:
         return {"docs": docs, "result": self.rag.checked_answer(s["question"], docs, prompt="answer_prompt_retry")}
 
     def ask(self, q: str) -> dict:
-        end = self.graph.invoke({"question": q, "query": None})
+        with self.trace.scope(engine="graph"):
+            end = self.graph.invoke({"question": q, "query": None})
         return end["result"] | {"documents": [self.rag.ids[i] for i in end["docs"]], "first": end["first"], "query": end["query"]}
 
 
-def evaluate(cfg, rag: Rag, name: str) -> None:
+def evaluate(cfg, rag: Rag, name: str, trace: Trace | None = None) -> None:
     """Scores each question's first answer (what stage 2 gives today) and its answer after the retry, from the same run."""
     qs = yaml.safe_load((cfg.root / rag.s["question_sets"][name]).read_text(encoding="utf-8"))
-    system, rows = RetryRag(rag), []
+    system, rows = RetryRag(rag, trace), []
     for i, q in enumerate(qs, 1):
         rows.append({**q, "run": system.ask(q["question"])})
         r = rows[-1]["run"]
@@ -107,13 +111,21 @@ def main() -> None:
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--ask")
     g.add_argument("--eval", metavar="SET")
+    add_flag(p)
     a = p.parse_args()
+    try:
+        trace = Trace(a.trace)
+    except KeyError as exc:
+        p.error(exc.args[0])
     cfg = load_config(a.country)
     rag, _ = load_rag(cfg)
-    if a.eval:
-        evaluate(cfg, rag, a.eval)
-        return
-    r = RetryRag(rag).ask(a.ask)
+    try:
+        if a.eval:
+            evaluate(cfg, rag, a.eval, trace)
+            return
+        r = RetryRag(rag, trace).ask(a.ask)
+    finally:
+        trace.close()
     print(r["answer"] + ("\nSources: " + ", ".join(r["citations"]) if r["answerable"] else "\n(not answerable from the documents)"))
     if r["query"]:
         print("Searched again for:", r["query"])

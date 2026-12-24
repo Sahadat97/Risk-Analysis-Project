@@ -162,6 +162,34 @@ If a check fails, no model runs; see `reports/DE/data_checks.md`. A single modul
 its own with `python -m src.modules.<name>.run --country DE`, where `<name>` is
 `residual_value`, `service_risk`, `insurance` or `powertrain`.
 
+### Tracing (optional)
+
+The LangGraph version of the agent can send its steps to [LangSmith](https://smith.langchain.com), a cloud service. It is off
+unless a command asks for it, even if tracing is switched on elsewhere on the computer.
+
+| `--trace` | What leaves the computer |
+| --- | --- |
+| `off` (default) | nothing |
+| `steps` | step and tool names, order, timings, the model's name, and whether a step failed |
+| `full` | also all text: questions, prompts, answers, tool results and any owners' complaints a search finds |
+
+1. Create a LangSmith account and an API key there.
+2. Set the key for the current terminal only. The first line waits for you to paste the key and shows nothing.
+
+```bash
+read -rs LANGSMITH_API_KEY && export LANGSMITH_API_KEY
+```
+
+3. For an account in the EU region, also run `export LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`.
+4. Install the extra packages with `pip install -r requirements-lang.txt`, then trace one question:
+
+```bash
+python -m src.modules.agent.run --country DE --engine graph --trace steps --ask "Is the VW Golf on the watch list?"
+```
+
+`python -m src.lang.chat` and `python -m src.lang.rag_graph` take the same option. `python -m src.lang.datasets --country DE --set agent/test3`
+shows a task set as a LangSmith dataset; add `--send` to upload it.
+
 ## Outputs
 
 | Path | Holds |

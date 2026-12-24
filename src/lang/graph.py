@@ -34,6 +34,7 @@ from langgraph.types import Command, interrupt
 from src.modules.agent.agent import LOOK_FIRST, STOPPED, Agent
 
 from .adapters import chat_model, make_tools
+from .tracing import Trace
 
 NOT_APPLIED = "I left the filters as they were."
 KEEP_TURNS = 4  # earlier messages the model still sees, as in the dashboard; more could push the prompt out of its window
@@ -85,6 +86,7 @@ class GraphAgent(Agent):
         `saver`: a LangGraph checkpointer; by default conversations last as long as this object."""
         super().__init__(settings, system, tools, cache, log)
         self.pause = settings.get("pause") or {}
+        self.trace = Trace()  # off; the command line can set another
         self.by_name = {t.name: t for t in make_tools(tools)}
         self.model = model or chat_model(settings).bind_tools(list(self.by_name.values()))
         self.graph = self._build(saver or InMemorySaver())
@@ -228,7 +230,8 @@ class GraphAgent(Agent):
 
     def _go(self, given, thread: str, question: str | None) -> dict:
         start = time.time()
-        end = self.graph.invoke(given, self._config(thread))
+        with self.trace.scope(engine=self.engine, prompt_version=self.s["prompt_version"]):
+            end = self.graph.invoke(given, self._config(thread))
         self._set_filters(end["filters"], end["proposal"])
         waiting = self.waiting(thread)
         if question is None:

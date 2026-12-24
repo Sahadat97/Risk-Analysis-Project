@@ -28,3 +28,7 @@ Project Instruction/
 # local settings and generated deliverables
 .claude/
 reports/*/deliverables/
+
+# keys
+.env
+.env.*

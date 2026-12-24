@@ -171,9 +171,15 @@ def main() -> None:
     p.add_argument("--version", help="prompt version to use instead of the config's, such as v1")
     p.add_argument("--backend", choices=["direct", "api", "mcp"], help="how the agent reaches the tools; by default the config's")
     p.add_argument("--engine", choices=["loop", "graph"], default="loop", help="graph: the LangGraph version")
+    p.add_argument("--trace", choices=["off", "steps", "full"], default="off", help="with --engine graph: send steps to LangSmith, without or with their text")
     args = p.parse_args()
+    if args.trace != "off" and args.engine != "graph":
+        p.error("--trace needs --engine graph")
     try:
         cfg, agent = build(args.country, version=args.version, backend=args.backend, engine=args.engine)
+        if args.trace != "off":
+            from src.lang.tracing import Trace
+            agent.trace = Trace(args.trace)
     except (OSError, KeyError, ImportError) as exc:
         sys.exit(f"Cannot start the agent: {exc}")
     try:
@@ -184,6 +190,8 @@ def main() -> None:
             print(r["answer"], "\n", json.dumps(r["filters"]), "\n", [(s.get("tool"), s.get("args"), s.get("error")) for s in r["steps"] if s["kind"] == "tool"])
     finally:
         agent.tools.close()
+        if args.trace != "off":
+            agent.trace.close()
 
 
 if __name__ == "__main__":

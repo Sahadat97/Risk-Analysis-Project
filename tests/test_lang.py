@@ -281,3 +281,136 @@ def test_retry_happens_once_and_keeps_the_checks():
                         "reword": [None]})  # an unusable rewording falls back to the question
     r = rag.ask("brakes?")
     assert not r["answerable"] and r["first"]["stopped_by"] == "quote" and r["stopped_by"] == "number" and r["query"] == "brakes?"
+
+
+# ---- LangSmith: off by default, and what leaves the computer when on -------------------------------------------------
+@pytest.fixture
+def smith():
+    """A stand-in for the LangSmith server. `sent` collects the raw bodies it is sent."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    sent = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def _reply(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if self.command != "GET":
+                sent.append((self.path, body.decode("utf-8", "replace")))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"batch_ingest_config": {"use_multipart_endpoint": false, "size_limit": 100, "size_limit_bytes": 20000000,'
+                             b' "scale_up_qsize_trigger": 1000, "scale_up_nthreads_limit": 4, "scale_down_nempty_trigger": 4}}')
+        do_GET = do_POST = do_PATCH = _reply
+
+        def log_message(self, *a):
+            pass
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield SimpleNamespace(url=f"http://127.0.0.1:{server.server_port}", sent=sent)
+    server.shutdown()
+    server.server_close()
+
+
+def traced_run(backend, tmp_path, trace, fail=False):
+    """One question with a LangChain model, so its call is traced too. SECRET words stand for text that must stay private."""
+    from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+
+    from src.lang.check import as_ai
+
+    def replies():
+        yield as_ai(use(BMW))
+        if fail:
+            raise RuntimeError("SECRETERROR")
+        yield as_ai({"content": "SECRETANSWER"})
+    agent = GraphAgent({"model": "m", "num_ctx": 1, "seed": 0, "prompt_version": "v2", "max_steps": 4, "max_tool_chars": 4000, "ollama_url": ""},
+                       "SECRETPROMPT", backend, tmp_path / "c.jsonl", None, GenericFakeChatModel(messages=replies()))
+    agent.trace = trace
+    return agent.run("SECRETQUESTION", thread="SECRETTHREAD")
+
+
+def test_nothing_is_sent_by_default_even_if_the_computer_has_tracing_on(backend, tmp_path, smith, monkeypatch):
+    from langsmith import utils
+
+    from src.lang.tracing import Trace
+    for k, v in {"LANGSMITH_TRACING": "true", "LANGSMITH_API_KEY": "k", "LANGSMITH_ENDPOINT": smith.url}.items():
+        monkeypatch.setenv(k, v)
+    utils.get_env_var.cache_clear()
+    try:
+        assert utils.tracing_is_enabled()  # the switch LangGraph would follow on its own
+        assert traced_run(backend, tmp_path, Trace())["answer"] == "SECRETANSWER"
+        from langchain_core.tracers.langchain import get_client, wait_for_all_tracers
+        wait_for_all_tracers()
+        get_client().flush()
+        assert smith.sent == []
+    finally:
+        monkeypatch.undo()
+        utils.get_env_var.cache_clear()
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_steps_mode_sends_the_steps_without_any_text(backend, tmp_path, smith, fail):
+    from src.lang.tracing import Trace
+    trace = Trace("steps", api_url=smith.url, api_key="k")
+    if fail:
+        with pytest.raises(RuntimeError):
+            traced_run(backend, tmp_path, trace, fail=True)
+    else:
+        traced_run(backend, tmp_path, trace)
+    trace.close()
+    body = " ".join(b for _, b in smith.sent)
+    assert '"tools"' in body and '"listing_stats"' in body and '"fleetrisk_agent"' in body and "prompt_version" in body
+    assert "end_time" in body and ("text not sent" in body) == fail
+    for private in ("SECRET", "bmw", "BMW", "median", "description", str(tmp_path)):
+        assert private not in body, private
+
+
+def test_steps_mode_keeps_only_approved_fields():
+    from src.lang.tracing import _without_text
+    run = {"id": "1", "name": "ChatOllama", "new_field": "SECRET", "tags": ["SECRET"], "inputs": {"a": "SECRET"},
+           "extra": {"invocation_params": {"tools": "SECRET"}, "metadata": {"thread_id": "SECRET", "ls_model_name": "m"}}}
+    assert _without_text(run) == {"id": "1", "name": "ChatOllama", "extra": {"metadata": {"ls_model_name": "m"}}}
+
+
+def test_full_mode_sends_the_text(backend, tmp_path, smith):
+    from src.lang.tracing import Trace
+    trace = Trace("full", api_url=smith.url, api_key="k")
+    traced_run(backend, tmp_path, trace)
+    trace.close()
+    body = " ".join(b for _, b in smith.sent)
+    assert "SECRETQUESTION" in body and "SECRETANSWER" in body and "SECRETPROMPT" in body
+
+
+def test_search_model_calls_are_steps_without_text(smith):
+    from src.lang.rag_graph import RetryRag
+    from src.lang.tracing import Trace
+    rag, _ = retry_rag({"rerank": [{"best": [1]}], "answer v2": [found(1, "Recall one for brakes", "One.")], "verify": [OK]})
+    trace = Trace("steps", api_url=smith.url, api_key="k")
+    assert RetryRag(rag.rag, trace).ask("SECRETQUESTION")["answerable"]
+    trace.close()
+    body = " ".join(b for _, b in smith.sent)
+    assert '"rerank"' in body and '"verify"' in body and "SECRET" not in body and "Recall" not in body
+
+
+def test_tracing_needs_a_key_and_a_known_mode(monkeypatch):
+    from src.lang.tracing import Trace
+    monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
+    with pytest.raises(KeyError, match="LANGSMITH_API_KEY"):
+        Trace("steps")
+    with pytest.raises(KeyError, match="unknown trace mode"):
+        Trace("everything")
+
+
+def test_dataset_upload_splits_rows_and_is_not_repeated(tmp_path):
+    from src.lang.datasets import dataset, send
+    f = tmp_path / "t.yaml"
+    f.write_text("- {id: ask-01, task: Hi, reply: BMW, expect: ['1']}\n- {id: none-01, question: Why, relevant: []}\n")
+    title, ex = dataset("agent/t", f)
+    assert ex[0]["inputs"] == {"task": "Hi", "reply": "BMW"} and ex[0]["outputs"] == {"expect": ["1"]} and ex[0]["metadata"]["group"] == "ask"
+    store = {}
+    client = SimpleNamespace(has_dataset=lambda dataset_name: dataset_name in store, read_dataset=lambda dataset_name: SimpleNamespace(id=dataset_name),
+                             create_dataset=lambda t, description: store.setdefault(t, []) or SimpleNamespace(id=t),
+                             list_examples=lambda dataset_id: [SimpleNamespace(id=e["id"]) for e in store[dataset_id]],
+                             create_examples=lambda dataset_id, examples: store[dataset_id].extend(examples))
+    assert send(client, title, ex[:1]) == 1 and send(client, title, ex) == 1 and send(client, title, ex) == 0
+    f.write_text("- {id: ask-01, task: Changed}\n")
+    assert dataset("agent/t", f)[0] != title

@@ -10,6 +10,8 @@ import json
 
 from src.modules.agent.run import build
 
+from .tracing import Trace, add_flag
+
 YES, NO = ("y", "yes"), ("n", "no")
 
 
@@ -42,13 +44,20 @@ def main() -> None:
     p.add_argument("--country", required=True)
     p.add_argument("--thread", default="default", help="name of the conversation to start or continue")
     p.add_argument("--version", default="v4")
+    add_flag(p)
     a = p.parse_args()
+    try:
+        trace = Trace(a.trace)
+    except KeyError as exc:
+        p.error(exc.args[0])
     cfg, agent = build(a.country, version=a.version, engine="graph")
+    agent.trace = trace
     agent.save_chats(cfg.root / "data" / "clean" / cfg.country / "agent_chats.sqlite")
     try:
         talk(agent, a.thread)
     finally:
         agent.tools.close()
+        trace.close()
 
 
 if __name__ == "__main__":

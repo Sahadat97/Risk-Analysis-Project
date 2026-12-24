@@ -179,4 +179,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    from src.lang.tracing import Trace
+    with Trace().scope():  # off, whatever the computer's settings say
+        raise SystemExit(main())
