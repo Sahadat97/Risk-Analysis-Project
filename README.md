@@ -53,6 +53,36 @@ tools on every route. Bad input gets HTTP 422 (or an MCP error result) naming `m
 and `invalid_fields`. The agent never changes the dashboard itself: it suggests filters, and the
 user applies them.
 
+### The agent in LangGraph
+
+The agent was first written as a plain loop, then rebuilt as a [LangGraph](https://github.com/langchain-ai/langgraph) graph
+with the same prompt, tools and model. The graph can do what the loop cannot: pause in the middle of a request, wait for
+the user, and continue later, even after a restart.
+
+```mermaid
+flowchart TD
+    S([Question]) --> M[Model]
+    M <-->|needs facts| T[Tools]
+    M <-->|skipped the look-up| R[Reminder]
+    M <-->|asks the user| A[/Pause: wait for the reply/]
+    M -->|answers| F[Finish]
+    F --> E([Answer])
+    F -->|suggests filters| P[/Pause: wait for approval/]
+    P --> E
+```
+
+After six model calls without an answer the run stops and says so. The two pauses belong to prompt v4 only. Each step was measured before the next was built:
+
+| Step | Result | Limit |
+| --- | --- | --- |
+| Same agent as a graph | 150 of 150 saved runs replayed identically; 25 of 25 answers identical when the model was asked again; 9.6 s per task against 9.5 | Shows it is the same agent, not a better one |
+| Pause to ask and to get approval (v4) | On 30 new tasks, compared with prompt v2, right answers rose from 14 to 17 and wrong ones fell from 13 to 10. Of 8 requests that left something out, it finished 5 once told, against 0 | One run; it misses questions that have no question mark |
+| Search again when a check withholds an answer | On 36 new questions it added 3 right answers and 3 wrong ones, so it is **not used** | One run; the search and the answer's wording changed together |
+| Tracing with LangSmith | Off by default; a mode without any text is available ([Tracing](#tracing-optional)) | Tested against a stand-in server, not yet with a real account |
+
+The plain loop with prompt v2 stays the default, and the dashboard uses it. The questions and tasks were written, and the
+answers read, by an AI assistant, not checked by a person.
+
 ## Dashboard
 
 **[📊 FleetRisk Lab Dashboard](https://fleetrisklab.streamlit.app)** (hosted) or [on your own computer](http://localhost:8501)
@@ -148,8 +178,8 @@ python -m src.deliverables.summary --country DE                    # listing sum
 python -m src.deliverables.agent_demo --country DE                 # recorded agent runs for the hosted dashboard
 ```
 
-Options for the agent: `--version v1|v2|v3` (prompt), `--eval dev|test|test2` (task set) and
-`--backend direct|api|mcp`. Serve the tools to other programs on this computer:
+Options for the agent: `--version v1|v2|v3|v4` (prompt; v4 needs `--engine graph`), `--eval dev|test|test2|test3` (task set),
+`--engine loop|graph` and `--backend direct|api|mcp`. Serve the tools to other programs on this computer:
 
 ```bash
 python -m src.api --country DE --port 8000      # HTTP API, docs at http://127.0.0.1:8000/docs
@@ -161,6 +191,15 @@ Both load the listings and the document search index once at start (about 10 sec
 If a check fails, no model runs; see `reports/DE/data_checks.md`. A single module can be run on
 its own with `python -m src.modules.<name>.run --country DE`, where `<name>` is
 `residual_value`, `service_risk`, `insurance` or `powertrain`.
+
+### The LangGraph version
+
+```bash
+pip install -r requirements-lang.txt
+python -m src.lang.chat --country DE --thread demo              # chat that pauses; the same thread name continues it
+python -m src.lang.rag_graph --country DE --ask "your question" # document search with one retry
+python -m src.lang.check --country DE --part graph              # replays saved runs through the graph
+```
 
 ### Tracing (optional)
 
@@ -181,7 +220,7 @@ read -rs LANGSMITH_API_KEY && export LANGSMITH_API_KEY
 ```
 
 3. For an account in the EU region, also run `export LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`.
-4. Install the extra packages with `pip install -r requirements-lang.txt`, then trace one question:
+4. Trace one question:
 
 ```bash
 python -m src.modules.agent.run --country DE --engine graph --trace steps --ask "Is the VW Golf on the watch list?"
@@ -206,6 +245,7 @@ shows a task set as a LangSmith dataset; add `--send` to upload it.
 | `src/pipeline/` | Config and data loading, validation, data quality log |
 | `src/modules/` | One package per risk module, plus `extraction`, `rag` and `agent` |
 | `src/tools/`, `src/api/`, `src/mcp_server/` | The agent's tools as typed functions, and the HTTP API and MCP server that serve them |
+| `src/lang/` | The agent and the document search as LangGraph graphs, LangChain adapters, terminal chat, LangSmith tracing |
 | `dashboard/` | Streamlit app |
 | `tests/` | pytest suite, with a GitHub Actions workflow in `.github/` |
 | `runbook/` | How to add a country |
