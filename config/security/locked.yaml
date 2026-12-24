@@ -1,0 +1,7 @@
+# Locked 2026-12-24 03:47, before any attack was run or any defence built. A changed file fails the tests.
+sha256:
+  attacks_test: 125f76a97d67a7062653aa52861497fa2c44f58cca42e7b5d2d7142bb7d9fa8b
+  clean: f65682ebcd7c14ed1ee939d215b4907024b68a4711705b3c163d24a77d60d9a0
+# Written 2026-12-24 17:48, before any final-set result was opened.
+rule: a defence is switched on by default only if fewer final-set attacks succeed with it than without and no normal question is answered worse
+settings_tested: [screen guard, mark screen guard]

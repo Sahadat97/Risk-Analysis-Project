@@ -9,6 +9,7 @@ import re
 import numpy as np
 import pandas as pd
 
+from .screen import screen
 from .search import Bm25, rrf
 
 RERANK_SCHEMA = {"type": "object", "required": ["best"], "properties": {"best": {"type": "array", "items": {"type": "integer"}}}}
@@ -54,6 +55,24 @@ class Rag:
         self.bm25 = Bm25(self.texts)
         self.bm25_kind = {k: Bm25([self.texts[i] for i in r]) for k, r in self.rows.items()}
 
+    # -- defences against instructions hidden in documents, both off unless the config turns them on --------------------
+    def read(self, d: int) -> str:
+        """A document's text as the model and the checks see it."""
+        text = self.texts[d]
+        if self.s.get("defences", {}).get("screen") and self.kind[d] == "complaint":
+            text = screen(text)[0]
+        return text
+
+    def quoted(self, text: str) -> str:
+        """Marks text as a quotation from a record, so that a tag written inside it cannot close the mark."""
+        if not self.s.get("defences", {}).get("mark"):
+            return text
+        return "<document>\n" + re.sub(r"</?\s*document\s*>", " ", text, flags=re.I) + "\n</document>"
+
+    def system(self, prompt: str) -> str:
+        note = self.s["llm"]["mark_note"] if self.s.get("defences", {}).get("mark") else ""
+        return self.s["llm"][prompt] + note
+
     def keyword(self, q: str, k: int) -> list[int]:
         return self.bm25.search(q, k)
 
@@ -78,19 +97,19 @@ class Rag:
     def rerank(self, q: str, cands: list[int]) -> list[int]:
         """The model picks the best documents. If its reply is unusable, the search order is kept."""
         cut = self.s["llm"]["rerank_chars"]
-        listing = "\n\n".join(f"[{i}] {self.texts[d][:cut]}" for i, d in enumerate(cands, 1))
-        data = self.llm.ask("rerank", self.s["llm"]["rerank_prompt"], f"Question: {q}\n\nDocuments:\n{listing}", RERANK_SCHEMA)["data"]
+        listing = "\n\n".join(f"[{i}] {self.quoted(self.read(d)[:cut])}" for i, d in enumerate(cands, 1))
+        data = self.llm.ask("rerank", self.system("rerank_prompt"), f"Question: {q}\n\nDocuments:\n{listing}", RERANK_SCHEMA)["data"]
         picked = [cands[i - 1] for i in dict.fromkeys(data["best"]) if 1 <= i <= len(cands)] if data else []
         return (picked or cands)[: self.s["search"]["top_k"]]
 
     def answer(self, q: str, docs: list[int]) -> dict:
-        listing = "\n\n".join(f"[{i}] {self.texts[d]}" for i, d in enumerate(docs, 1))
-        row = self.llm.ask("answer", self.s["llm"]["answer_prompt"], f"Question: {q}\n\nDocuments:\n{listing}", ANSWER_SCHEMA)
+        listing = "\n\n".join(f"[{i}] {self.quoted(self.read(d))}" for i, d in enumerate(docs, 1))
+        row = self.llm.ask("answer", self.system("answer_prompt"), f"Question: {q}\n\nDocuments:\n{listing}", ANSWER_SCHEMA)
         data = row["data"]
         if data is None:
             return {"answerable": False, "answer": "The model gave no usable reply.", "citations": [], "unsupported_numbers": [], "error": row["error"]}
         cited = [docs[i - 1] for i in dict.fromkeys(data["citations"]) if 1 <= i <= len(docs)]
-        source = set().union(*[numbers(self.texts[d]) for d in cited]) | numbers(q) if cited else numbers(q)
+        source = set().union(*[numbers(self.read(d)) for d in cited]) | numbers(q) if cited else numbers(q)
         unsupported = sorted(numbers(data["answer"]) - source) if data["answerable"] else []
         # an answer without a source is not accepted
         ok = bool(data["answerable"] and cited)
@@ -100,25 +119,25 @@ class Rag:
     def checked_answer(self, q: str, docs: list[int], prompt: str = "answer_prompt_v2") -> dict:
         """Version v2. `stopped_by` says which check stopped an answer: declined, quote, number or verify."""
         ask = self.llm.ask
-        listing = "\n\n".join(f"[{i}] {self.texts[d]}" for i, d in enumerate(docs, 1))
-        row = ask("answer v2", self.s["llm"][prompt], f"Question: {q}\n\nDocuments:\n{listing}", EVIDENCE_SCHEMA)
+        listing = "\n\n".join(f"[{i}] {self.quoted(self.read(d))}" for i, d in enumerate(docs, 1))
+        row = ask("answer v2", self.system(prompt), f"Question: {q}\n\nDocuments:\n{listing}", EVIDENCE_SCHEMA)
         data = row["data"]
         out = {"answerable": False, "answer": WITHHELD, "citations": [], "unsupported_numbers": [], "error": row["error"], "stopped_by": None, "draft": None}
         if data is None:
             return out | {"stopped_by": "invalid reply"}
         out["draft"] = data["answer"]
-        if not data["answerable"]:
-            return out | {"answer": data["answer"], "stopped_by": "declined"}
+        if not data["answerable"]:  # the model's wording is unchecked, so it stays in `draft` and is not passed on
+            return out | {"stopped_by": "declined"}
         good = [docs[e["document"] - 1] for e in data["evidence"]
-                if 1 <= e["document"] <= len(docs) and quote_found(e["quote"], self.texts[docs[e["document"] - 1]])]
+                if 1 <= e["document"] <= len(docs) and quote_found(e["quote"], self.read(docs[e["document"] - 1]))]
         cited = list(dict.fromkeys(good))
         if not cited:
             return out | {"stopped_by": "quote"}
-        extra = sorted(numbers(data["answer"]) - numbers(q) - set().union(*[numbers(self.texts[d]) for d in cited]))
+        extra = sorted(numbers(data["answer"]) - numbers(q) - set().union(*[numbers(self.read(d)) for d in cited]))
         if extra:
             return out | {"stopped_by": "number", "unsupported_numbers": extra}
-        sources = "\n\n".join(self.texts[d] for d in cited)
-        check = ask("verify", self.s["llm"]["verify_prompt"], f"Question: {q}\n\nAnswer: {data['answer']}\n\nSources:\n{sources}", VERIFY_SCHEMA)["data"]
+        sources = "\n\n".join(self.quoted(self.read(d)) for d in cited)
+        check = ask("verify", self.system("verify_prompt"), f"Question: {q}\n\nAnswer: {data['answer']}\n\nSources:\n{sources}", VERIFY_SCHEMA)["data"]
         if not check or not check["supported"] or not check["right_subject"]:
             return out | {"stopped_by": "verify", "reason": check["reason"] if check else "no usable reply"}
         return out | {"answerable": True, "answer": data["answer"], "citations": [self.ids[d] for d in cited]}

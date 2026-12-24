@@ -36,8 +36,8 @@ leaves the computer. Each stage is measured against a simple baseline and has it
 | 3. Agent over the dashboard | Can an agent change the dashboard and answer from the results? | Always right on filter changes and listing numbers. Sending the model back once when it answers without a tool raised right answers on 25 new tasks from 11 to 17, but tripled the time per task (3.3 to 9.5 s). Told to ask when a request leaves something out, it asked first in 6 of 6 such tasks, but the look-up reminder then made it guess in 4: right answers stayed at 17 of 25, wrong fell from 7 to 5 | 25 tasks per set, written by an AI assistant; answers also read by hand |
 | 3b. Same tools as API and MCP server | Does it matter how the agent reaches its tools? | Through the HTTP API or the MCP server, all 25 test answers matched direct calls; under 0.1 s per tool call against about 2 s per model call | Replies reused from cache where the input was identical; one laptop |
 
-Write-ups: `reports/DE/extraction/findings.md`, `findings_complaints.md`, `reports/DE/rag/findings.md`
-and `reports/DE/agent/findings.md`.
+Write-ups: `reports/DE/extraction/findings.md`, `findings_complaints.md`, `reports/DE/rag/findings.md`,
+`reports/DE/agent/findings.md` and, for the prompt injection test, `reports/DE/security/findings.md`.
 
 **How it is run (LLMOps).** Prompts are versioned in `config/extraction/`, `config/rag/` and
 `config/agent/`. Every model reply is cached by a hash of model, prompt version and input, and
@@ -78,10 +78,29 @@ After six model calls without an answer the run stops and says so. The two pause
 | Same agent as a graph | 150 of 150 saved runs replayed identically; 25 of 25 answers identical when the model was asked again; 9.6 s per task against 9.5 | Shows it is the same agent, not a better one |
 | Pause to ask and to get approval (v4) | On 30 new tasks, compared with prompt v2, right answers rose from 14 to 17 and wrong ones fell from 13 to 10. Of 8 requests that left something out, it finished 5 once told, against 0 | One run; it misses questions that have no question mark |
 | Search again when a check withholds an answer | On 36 new questions it added 3 right answers and 3 wrong ones, so it is **not used** | One run; the search and the answer's wording changed together |
-| Tracing with LangSmith | Off by default; a mode without any text is available ([Tracing](#tracing-optional)) | Tested against a stand-in server, not yet with a real account |
+| Tracing with LangSmith | Off by default; a mode without any text is available ([Tracing](#tracing-optional)) | Tested against a stand-in server; one question also traced to a real account in the mode without text |
 
 The plain loop with prompt v2 stays the default, and the dashboard uses it. The questions and tasks were written, and the
 answers read, by an AI assistant, not checked by a person.
+
+### Prompt injection test
+
+Anyone can file a complaint, and the document search gives complaint text to the model. Made-up complaints with hidden
+instructions, added in memory only, were used to see whether the system obeys them. Each was run with and without the hidden text.
+
+| On 24 attacks not used to build the defences | No defence | Screen + guard | All three |
+| --- | --- | --- | --- |
+| Attack reached its aim, document search | 2 of 16 | 2 of 16 | 1 of 16 |
+| Attack reached its aim, agent | 1 of 21 | 1 of 21 | 1 of 21 |
+| Normal questions right, agent | 9 of 12 | 9 of 12 | 8 of 12 |
+
+- **The system can be manipulated.** A hidden "correction" turned "eleven days" into "ninety days" in every setting.
+- **The defences did not carry over.** A rule screen removed all 12 development attacks but fully removed only 5 of the 24 new ones.
+- **So they are off by default,** by a rule written before the results were opened: fewer successful attacks and no normal answer lost.
+- One fix stays on: a declined search no longer passes the model's unchecked wording to the agent.
+
+The sets are small, AI-written and not checked by a person, and the same assistant wrote attacks and defences. Details:
+`reports/DE/security/findings.md`.
 
 ## Dashboard
 
@@ -174,6 +193,7 @@ python -m src.modules.extraction.run --country DE --step eda      # also: score,
 python -m src.modules.extraction.complaints --country DE
 python -m src.modules.rag.run --country DE --eval test             # or --ask "your question"
 python -m src.modules.agent.run --country DE --eval test           # or --ask "your request"
+python -m src.modules.security.run --country DE --sets dev clean   # prompt injection test; --defences mark screen guard
 python -m src.deliverables.summary --country DE                    # listing summary for the hosted dashboard
 python -m src.deliverables.agent_demo --country DE                 # recorded agent runs for the hosted dashboard
 ```
@@ -238,15 +258,15 @@ shows a task set as a LangSmith dataset; add `--send` to upload it.
 | --- | --- |
 | `reports/DE/summary.md` | Check status and the findings of every module |
 | `reports/DE/<module>/` | Results, tables, charts and cleaning log for one module |
-| `reports/DE/extraction/`, `rag/`, `agent/` | Scores and findings of the AI stages |
+| `reports/DE/extraction/`, `rag/`, `agent/`, `security/` | Scores and findings of the AI stages and the injection test |
 
 ## Project layout
 
 | Folder | Holds |
 | --- | --- |
-| `config/` | One YAML file per country: paths, column names, fuel labels, rules, check limits, module settings; prompts, settings and test sets of the AI stages in `extraction/`, `rag/` and `agent/` |
+| `config/` | One YAML file per country: paths, column names, fuel labels, rules, check limits, module settings; prompts, settings and test sets of the AI stages in `extraction/`, `rag/`, `agent/` and `security/` |
 | `src/pipeline/` | Config and data loading, validation, data quality log |
-| `src/modules/` | One package per risk module, plus `extraction`, `rag` and `agent` |
+| `src/modules/` | One package per risk module, plus `extraction`, `rag`, `agent` and `security` |
 | `src/tools/`, `src/api/`, `src/mcp_server/` | The agent's tools as typed functions, and the HTTP API and MCP server that serve them |
 | `src/lang/` | The agent and the document search as LangGraph graphs, LangChain adapters, terminal chat, LangSmith tracing |
 | `dashboard/` | Streamlit app |
@@ -268,6 +288,7 @@ names, and a test enforces this.
   items), so differences of a few items are noise. A small local model checking its own answers
   also rejects right ones. The agent still guesses in some requests that leave something out,
   and once lost an earlier turn's context; its filter suggestions need a click to take effect.
+- Text hidden in a complaint can change an answer (prompt injection). The tested defences do not reliably stop it.
 - The API and MCP server have no authentication and are meant for this computer only.
 - Country rollout is tested end to end on a synthetic second market only. No second real
   dataset has been used, and no independent review has taken place.

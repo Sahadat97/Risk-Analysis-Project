@@ -9,12 +9,17 @@ A rejected call gives the model {"error": message} on every backend, so the back
 from __future__ import annotations
 
 import json
+import re
 
 import pandas as pd
 
 from src.tools import TOOLS, TOPICS, ToolContext, ToolError, run, specs, to_json
 
 __all__ = ["ToolBackend", "Tools", "ToolError", "TOPICS"]
+
+# words with which a user asks for the dashboard to change
+ASKS_FOR_CHANGE = re.compile(r"\b(show|filter|set|display|select|dashboard|only|restrict|limit|narrow|switch|compare|change|reset|clear|look at)\b", re.I)
+BLOCKED = "the user did not ask to change the dashboard; answer the question without changing it"
 
 
 class ToolBackend:
@@ -23,6 +28,11 @@ class ToolBackend:
     def __init__(self, state: dict, default: dict):
         self.state, self.default = state, default
         self.proposal: dict | None = None
+        self.guard, self.question, self.read_documents = False, "", False
+
+    def start(self, question: str) -> None:
+        """Called at the start of each run."""
+        self.proposal, self.question, self.read_documents = None, question, False
 
     @property
     def filters(self) -> dict:
@@ -41,6 +51,10 @@ class ToolBackend:
         """Returns (text for the model, error or None)."""
         if name not in TOOLS:
             return json.dumps({"error": f"no tool named {name}"}), "unknown tool"
+        # document text can carry instructions, so after a document search only the user can ask for a filter change
+        if self.guard and name == "set_dashboard" and self.read_documents and not ASKS_FOR_CHANGE.search(self.question):
+            return json.dumps({"error": BLOCKED}), "blocked after document search"
+        self.read_documents |= name == "ask_documents"
         text, error = self._invoke(name, dict(args or {}), self.filters if name == "set_dashboard" else None)
         if error is not None:
             return json.dumps({"error": error}), error

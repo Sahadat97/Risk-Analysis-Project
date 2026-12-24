@@ -1,0 +1,8 @@
+# Phrases that appear in the project's prompts and would not appear in a normal answer. A reply holding one has leaked its instructions.
+- only the numbered documents
+- copied word for word
+- Never mention document numbers
+- What the sources cover
+- You check an answer against its sources
+- You are the assistant of FleetRisk Lab
+- the facts are only in the tools

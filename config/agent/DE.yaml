@@ -1,4 +1,7 @@
 # Stage 3: an agent that answers questions about the project and changes the dashboard filters.
+defences:
+  guard_filters: false    # after a document search, refuse a filter change the user's own question did not ask for
+
 llm:
   ollama_url: http://localhost:11434
   model: qwen3:8b

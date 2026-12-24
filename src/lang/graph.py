@@ -156,6 +156,10 @@ class GraphAgent(Agent):
     def _tools(self, state: State) -> dict:
         self._set_filters(state["filters"], state["proposal"])  # after a restart the backend knows only its defaults
         seen = {json.dumps([s["tool"], s["args"]], sort_keys=True) for s in state["steps"] if s["kind"] == "tool"}
+        # what the filter guard needs: the user's own words for this question, and whether documents have been searched
+        replies = [s["reply"] for s in state["steps"] if s["kind"] == "asked"]
+        self.tools.question = " ".join([str(state["messages"][state["turn"]].content), *replies])
+        self.tools.read_documents = any(s["kind"] == "tool" and s["tool"] == "ask_documents" for s in state["steps"])
         messages, steps = [], []
         for call in state["messages"][-1].tool_calls:
             name, args, start = call["name"], call["args"], time.time()

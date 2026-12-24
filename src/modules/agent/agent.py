@@ -48,7 +48,7 @@ class Agent:
     def run(self, question: str, history: list[dict] | None = None) -> dict:
         """history: earlier {role, content} turns of the conversation, without tool calls."""
         start, specs, steps, seen, reminded = time.time(), self.tools.specs(), [], set(), False
-        self.tools.proposal = None
+        self.tools.start(question)
         messages = [{"role": "system", "content": self.system}, *(history or []), {"role": "user", "content": question}]
         answer, stopped = STOPPED, "step limit"
         for _ in range(self.s["max_steps"]):

@@ -55,6 +55,7 @@ def build(country: str, root=None, state: dict | None = None, outputs=None, cars
     s = yaml.safe_load((cfg.root / "config" / "agent" / f"{cfg.country}.yaml").read_text(encoding="utf-8"))
     backend = backend or s.get("tools", {}).get("backend", "direct")
     tools = make_tools(cfg, s, backend, {} if state is None else state, outputs, cars, rag)
+    tools.guard = s.get("defences", {}).get("guard_filters", False)
     if not tools.state:
         tools.state.update(tools.default)
     clean = cfg.root / "data" / "clean" / cfg.country
