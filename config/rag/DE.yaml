@@ -18,6 +18,7 @@ search:
 question_sets:
   dev: config/rag/questions.yaml          # the first 50; v2 was designed after reading their answers
   test: config/rag/questions_test.yaml    # written before v2 was run
+  test3: config/rag/questions_test3.yaml  # written before the retry was built or run
 
 embedding:
   model: nomic-embed-text
@@ -52,6 +53,13 @@ llm:
       Insurance claims are for private cars in France only. There is nothing on other countries. If the question names a country, it must match.
     A document starting with "Recall" is an official recall notice. A document starting with "Complaint" is one owner's unverified report,
       so write "an owner reported" for complaints only.
+  # Used only by the retry (src/lang/rag_graph.py), when a check withheld the first answer.
+  reword_prompt: |
+    You reword a question so that a search finds other documents. The documents are official recall notices, owners' complaints and
+    reports of a risk analysis project. Return JSON with "query": one line in different words, using the terms such documents would use.
+    Keep every make, model, country, year and number. Do not answer the question and do not add facts.
+  retry_prompt: |       # added after answer_prompt_v2
+    Answer only what is asked, in one sentence, from the one document that fits best. Do not add other cars, recalls, complaints or figures.
   verify_prompt: |
     You check an answer against its sources. Be strict. Return JSON, in this order.
     reason: one short sentence comparing the answer with what the sources say.

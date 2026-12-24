@@ -232,3 +232,52 @@ def test_a_pausing_prompt_needs_the_graph():
     from src.modules.agent.run import build
     with pytest.raises(KeyError, match="--engine graph"):
         build("DE", version="v4", outputs=SimpleNamespace(), cars=pd.DataFrame({"make": ["bmw"], "fuel_type": ["diesel"], "age_years": [1.0]}))
+
+
+# ---- document questions with a retry --------------------------------------------------------------------------------
+def retry_rag(replies: dict):
+    """`replies`: task name -> list of model replies, used in order. Two documents; the search for "tail" finds the second."""
+    from src.lang.rag_graph import RetryRag
+    corpus = pd.DataFrame({"doc_id": ["r1", "r2"], "kind": ["recall", "recall"], "text": ["Recall one for brakes.", "Recall two for the tail light bulb."]})
+    s = {"search": {"per_kind": {"recall": 1}, "candidates": 1, "rrf_k": 60, "top_k": 2},
+         "llm": {"rerank_chars": 100, "rerank_prompt": "", "answer_prompt_v2": "V2.", "retry_prompt": "SHORT.", "verify_prompt": "", "reword_prompt": ""}}
+    asked = []
+
+    def ask(task, system, user, schema):
+        asked.append((task, system, user))
+        return {"data": replies[task].pop(0), "error": None}
+    embedder = SimpleNamespace(query=lambda q: np.eye(2)[1 if "tail" in q else 0])
+    return RetryRag(Rag(corpus, np.eye(2), embedder, SimpleNamespace(ask=ask), s)), asked
+
+
+def found(doc, quote, answer):
+    return {"evidence": [{"document": doc, "quote": quote}], "answer": answer, "answerable": True}
+
+
+OK, NOT_OK = ({"reason": "", "supported": x, "right_subject": True} for x in (True, False))
+
+
+def test_retry_rewords_and_keeps_the_documents_already_read():
+    rag, asked = retry_rag({"rerank": [{"best": [1]}, {"best": [2]}], "answer v2": [found(1, "Recall one for brakes", "One."), found(1, "the tail light bulb", "Recall two.")],
+                            "verify": [NOT_OK, OK], "reword": [{"query": "tail light"}]})
+    r = rag.ask("Which recall is about brakes at the rear lamp?")
+    assert r["answerable"] and r["answer"] == "Recall two." and r["citations"] == ["r2"] and r["query"] == "tail light"
+    assert r["first"]["stopped_by"] == "verify" and not r["first"]["answerable"]
+    second = [a for a in asked if a[0] == "rerank"][1][2]
+    assert "Recall one" in second and "Recall two" in second and "rear lamp" in second  # both documents, the question as asked
+    assert [a[1] for a in asked if a[0] == "answer v2"] == ["V2.", "V2.SHORT."]
+
+
+def test_no_retry_when_answered_or_declined():
+    rag, asked = retry_rag({"rerank": [{"best": [1]}], "answer v2": [found(1, "Recall one for brakes", "One.")], "verify": [OK]})
+    r = rag.ask("brakes?")
+    assert r["answerable"] and r["query"] is None and "reword" not in [a[0] for a in asked]
+    rag, asked = retry_rag({"rerank": [{"best": [1]}], "answer v2": [{"evidence": [], "answer": "Not there.", "answerable": False}]})
+    assert rag.ask("brakes?")["stopped_by"] == "declined" and "reword" not in [a[0] for a in asked]
+
+
+def test_retry_happens_once_and_keeps_the_checks():
+    rag, _ = retry_rag({"rerank": [{"best": [1]}] * 2, "answer v2": [found(1, "not in the text at all", "One."), found(1, "Recall one for brakes", "It has 7.")],
+                        "reword": [None]})  # an unusable rewording falls back to the question
+    r = rag.ask("brakes?")
+    assert not r["answerable"] and r["first"]["stopped_by"] == "quote" and r["stopped_by"] == "number" and r["query"] == "brakes?"

@@ -1,0 +1,27 @@
+{
+  "model": "qwen3:8b",
+  "questions": 36,
+  "retried": 11,
+  "answers": {
+    "no retry": {
+      "answerable": 26,
+      "answered": 19,
+      "fact_questions": 16,
+      "fact_correct": 12,
+      "cited_relevant": 15,
+      "unsupported_numbers": 0,
+      "unanswerable": 10,
+      "declined": 8
+    },
+    "one retry": {
+      "answerable": 26,
+      "answered": 23,
+      "fact_questions": 16,
+      "fact_correct": 15,
+      "cited_relevant": 18,
+      "unsupported_numbers": 0,
+      "unanswerable": 10,
+      "declined": 6
+    }
+  }
+}

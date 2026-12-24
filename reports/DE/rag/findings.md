@@ -58,3 +58,47 @@ On 40 questions this difference is not statistically clear.
 
 **What this means.** A small local model can make answers safer by refusing more, but it cannot check itself well. Before anyone relies
 on these answers, a person should read them, or a stronger model should do the checking. Any further change needs new test questions again.
+
+## One retry when a check withholds an answer (LangGraph)
+
+**Finding.** The retry is not worth switching on. It recovered 3 right answers and let 3 wrong ones through, so the share of
+wrong answers rose from 14% to 22%. The default stays v2 without a retry.
+
+**What it does** (`src/lang/rag_graph.py`). When a check withholds an answer, the model rewords the question and searches again,
+chooses from the new finds and the documents already read, and answers in one sentence. The same checks then decide. If the
+model itself says the documents hold no answer, there is no retry. The shorter answer was added because, in the last test, the
+right document had already been found for 8 of the 11 answerable questions without an answer, and most of those were withheld
+for an extra, wrong sentence.
+
+**New questions (36), written and saved before it was built** (`config/rag/questions_test3.yaml`, SHA-256 `a4616a52...`,
+2026-12-24 02:04): 26 answerable, 10 not. Recalls and complaints were drawn at random from documents no earlier question used.
+Both columns come from the same run. Every answer was read against its source by an AI assistant, not a person.
+
+| | No retry (v2) | One retry |
+| --- | --- | --- |
+| Answers given | 21 | 27 |
+| Right | 16 | 19 |
+| Partly right | 2 | 2 |
+| Wrong | 3 | 6 |
+| Unanswerable questions declined (of 10) | 8 | 6 |
+
+**The 11 retries.** Of 7 answerable questions, 3 became right, 1 became wrong and 3 stayed withheld. Of 4 unanswerable ones, 2 became
+wrong and 2 stayed withheld.
+- **Recovered:** two answers lost their extra sentence and passed (claims for three-to-six-month policies; a Prius recall), and the
+  reworded search found a Leaf recall that the first search had missed.
+- **Made wrong:** a petrol car "keeps 74.7% after ten years" (that is the figure for about three years); a fleet of 500 cars was given
+  the figure for 5,000; a question about a Mazda3 boot door got an answer about its parking brake, after the first try had
+  named the right recall but been withheld.
+
+**Why.** For the petrol car and the fleet of 500, the checker rejected the first version, then accepted a second with the same kind of
+mistake. For the Mazda3 it withheld a first answer that named the right recall, then accepted a wrong one from other documents.
+Asking a second time gives an unreliable check another chance to let a wrong answer through. A shorter answer also gives it
+less to object to, whether the answer is right or wrong.
+
+**Also seen without the retry.** v2 answered two questions it should have declined: the largest claim "for an electric car" (the data does
+not say which car) and 1,158 recalls "for the Skoda Octavia" (that is all recalls together). It also mixed several owners' complaints into one answer.
+
+**Caveats.** 36 questions and one run; three more right and three more wrong are small numbers. The retry changes the search and the
+wording of the answer together, so this test cannot say which one helped. A retry adds about 50 seconds to a question.
+
+**Run again.** `python -m src.lang.rag_graph --country DE --eval test3`, or `--ask "your question"`

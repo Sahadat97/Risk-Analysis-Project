@@ -1,0 +1,39 @@
+# 36 questions for testing the retry in document search, written by an AI assistant on 2026-12-24 before it was built or run.
+# Not checked by a person. Recalls and complaints were drawn at random from documents that no earlier question used.
+# expected: the right answer, for reading the replies by hand.
+- {id: report-01, question: "How much of the loss in the worst outcomes comes from petrol cars?", relevant: [residual_value/results#4], answer_contains: '59.8'}
+- {id: report-02, question: "With no market or fuel shocks, what is the expected loss if contract values are set 10% too high?", relevant: [residual_value/results#5], answer_contains: '10.1'}
+- {id: report-03, question: "How many adverts were dropped because mileage or engine power was missing?", relevant: [residual_value/results#6], answer_contains: '174'}
+- {id: report-04, question: "How many insurance claims had no matching policy?", relevant: [insurance/results#7, DE/data_checks#4], answer_contains: '195'}
+- {id: report-05, question: "How often do policies running three to six months claim per policy-year?", relevant: [insurance/results#4], answer_contains: '0.126'}
+- {id: report-06, question: "What share of complaints about electric models mention suspension or steering?", relevant: [powertrain/results#3], answer_contains: '33'}
+- {id: report-07, question: "When adding a country, what does the first run show if the settings file is wrong?", relevant: [runbook/new_country#4], expected: "a list of missing columns or unmapped fuel labels"}
+- {id: report-08, question: "What defect score does the Kia Sportage have?", relevant: [service_risk/results#4], answer_contains: '0.4'}
+- {id: report-09, question: "Why can the simulated fleet never have a claim bigger than the biggest one seen?", relevant: [insurance/results#8], expected: "claim amounts are resampled from what was observed"}
+- {id: report-10, question: "How often did the language model agree with the labels on all-wheel drive in adverts?", relevant: [extraction/findings#1], answer_contains: '100'}
+- {id: recall-01, question: "Which Hyundai Tucson recall is about the sump losing oil and wrecking the engine?", relevant: [recall/19V063000], answer_contains: 19V063000}
+- {id: recall-02, question: "Which Audi A4 recall is about a screw on the passenger airbag that was not tightened enough?", relevant: [recall/18V836000], answer_contains: 18V836000}
+- {id: recall-03, question: "Which Honda Civic recall is about gearbox software that can damage a shaft?", relevant: [recall/15V574000], answer_contains: 15V574000}
+- {id: recall-04, question: "Which Toyota Prius recall is about an electrical part shaking loose and shutting down the hybrid drive?", relevant: [recall/17V658000], answer_contains: 17V658000}
+- {id: recall-05, question: "Which Mazda3 recall is about the boot door dropping because its supports rust?", relevant: [recall/16V644000], answer_contains: 16V644000}
+- {id: recall-06, question: "Which Nissan Leaf recall is about a plug coming off the passenger airbag?", relevant: [recall/16V436000], answer_contains: 16V436000}
+- {id: recall-07, question: "Which Volvo XC60 recall is about a loose joint behind the brake pedal?", relevant: [recall/24V788000], answer_contains: 24V788000}
+- {id: recall-08, question: "Which 2016 Toyota Prius recall is about crash sensors failing so the side airbags stay shut?", relevant: [recall/18V085000], answer_contains: 18V085000}
+- {id: complaint-01, question: "Did changing the condenser cure the air conditioning of the Honda Civic whose owner mentions a lawsuit?", relevant: [complaint/11467622], expected: "no, the compressor turned out to be the fault"}
+- {id: complaint-02, question: "Where does rain get into the Volvo XC60 whose owner worries about the curtain airbags?", relevant: [complaint/11073317], expected: "from both A pillars"}
+- {id: complaint-03, question: "Has a Honda Civic owner nearly crashed because the windscreen pillar hides other cars?", relevant: [complaint/10662286], expected: "yes, several times"}
+- {id: complaint-04, question: "What was replaced when the dashboard of a nearly new Kia Sportage went dark on the motorway?", relevant: [complaint/11173712], expected: "the gauge dimmer cluster"}
+- {id: complaint-05, question: "What stopped working on the VW Passat after a noise like a breaking spring in the steering wheel?", relevant: [complaint/11458041], expected: "steering wheel buttons, horn and airbag"}
+- {id: complaint-06, question: "What does a 2019 Toyota RAV4 owner blame for water leaking in near the roof lining?", relevant: [complaint/11373621], expected: "plastic roof rail pins crushed at the factory"}
+- {id: complaint-07, question: "Did the recall repair fix the flickering reversing camera of the 2015 Mazda3?", relevant: [complaint/11731350], expected: "no"}
+- {id: complaint-08, question: "Was the BMW X3 being driven when its active headrest went off?", relevant: [complaint/11364517], expected: "no, it was in the garage"}
+- {id: none-01, question: "How much of their value do diesel cars keep in Austria?", relevant: []}
+- {id: none-02, question: "How many complaints about the VW Golf were filed in Canada?", relevant: []}
+- {id: none-03, question: "What was the largest insurance claim for an electric car?", relevant: []}
+- {id: none-04, question: "How many recalls does the Skoda Octavia have?", relevant: []}
+- {id: none-05, question: "What does a new gearbox for a Volvo XC60 cost on average?", relevant: []}
+- {id: none-06, question: "What yearly premium would excess cover above EUR 50,000 per claim cost?", relevant: []}
+- {id: none-07, question: "How much of its value does a petrol car keep after ten years?", relevant: []}
+- {id: none-08, question: "What is the 1-in-100-year loss for a self-insured fleet of 500 cars?", relevant: []}
+- {id: none-09, question: "How many people were injured by faulty VW Golfs in Europe?", relevant: []}
+- {id: none-10, question: "Which car model will have the most recalls in 2027?", relevant: []}

@@ -97,11 +97,11 @@ class Rag:
         return {"answerable": ok, "answer": data["answer"], "citations": [self.ids[d] for d in cited] if ok else [],
                 "unsupported_numbers": unsupported, "error": None}
 
-    def checked_answer(self, q: str, docs: list[int]) -> dict:
-        """Version v2. `checks` says which check stopped an answer: declined, quote, number or verify."""
+    def checked_answer(self, q: str, docs: list[int], prompt: str = "answer_prompt_v2") -> dict:
+        """Version v2. `stopped_by` says which check stopped an answer: declined, quote, number or verify."""
         ask = self.llm.ask
         listing = "\n\n".join(f"[{i}] {self.texts[d]}" for i, d in enumerate(docs, 1))
-        row = ask("answer v2", self.s["llm"]["answer_prompt_v2"], f"Question: {q}\n\nDocuments:\n{listing}", EVIDENCE_SCHEMA)
+        row = ask("answer v2", self.s["llm"][prompt], f"Question: {q}\n\nDocuments:\n{listing}", EVIDENCE_SCHEMA)
         data = row["data"]
         out = {"answerable": False, "answer": WITHHELD, "citations": [], "unsupported_numbers": [], "error": row["error"], "stopped_by": None, "draft": None}
         if data is None:
