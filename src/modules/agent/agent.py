@@ -16,6 +16,8 @@ LOOK_FIRST = ("You answered without calling a tool. Call the tool that holds the
 
 
 class Agent:
+    engine = "loop"  # src/lang/graph.py has the same agent as a LangGraph graph
+
     def __init__(self, settings: dict, system: str, tools, cache: Path, log: Path | None = None, send=None):
         self.s, self.system, self.tools, self.cache_path, self.log, self.send = settings, system, tools, cache, log, send or self._send
         self.cache = {}
@@ -78,8 +80,11 @@ class Agent:
                     result, error = self.tools.call(name, args)
                 steps.append({"kind": "tool", "tool": name, "args": args, "error": error, "seconds": round(time.time() - t, 2)})
                 messages.append({"role": "tool", "tool_name": name, "content": result[: self.s["max_tool_chars"]]})
+        return self._record(question, answer, stopped, steps, start)
+
+    def _record(self, question: str, answer: str, stopped: str | None, steps: list[dict], start: float) -> dict:
         run = {"question": question, "answer": answer, "stopped": stopped, "steps": steps, "seconds": round(time.time() - start, 2),
-               "model": self.s["model"], "prompt_version": self.s["prompt_version"],
+               "model": self.s["model"], "prompt_version": self.s["prompt_version"], "engine": self.engine,
                "filters": self.tools.filters, "proposal": self.tools.proposal}
         if self.log:
             with self.log.open("a", encoding="utf-8") as f:

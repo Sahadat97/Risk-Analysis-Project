@@ -127,3 +127,21 @@ was called again; its answer was the same (Mazda3, 0.22).
 `--version v3` for the ask rule, `--eval test2` for the newest tasks, `--backend api` or `--backend mcp` for the other routes; the API backend needs `python -m src.api --country DE` running), or
 `--ask "..."`. The dashboard's assistant panel uses the configured version (v2) and calls the tools directly. Ollama must be
 running.
+
+## The same agent in LangGraph
+The agent's loop was rebuilt as a LangGraph graph (`src/lang/graph.py`, `--engine graph`) with the same prompt, tools and
+model. The aim was to change nothing, so that later changes to the graph can be measured against a known start.
+
+- **Same rules:** 150 saved runs (task sets dev, test and test2; prompts v1 to v3) were replayed through the graph with the
+  same model replies. All 150 sent the model the same messages and ended with the same tool calls, filters and answer.
+- **Same results live:** on the 25 test tasks with prompt v2, the graph asked the model afresh and gave the same tool
+  calls, filters and answers, word for word, as the loop's saved run. It passes the same 20 of 25 automatic checks, and the
+  verdicts from reading the loop's answers apply to it unchanged.
+- **Same speed:** 9.6 seconds per task (median) against 9.5.
+
+Moving to LangGraph did not make the agent better, and was not expected to. The model can word a reply differently when
+asked again, so another live run may not match word for word. Replies from the document search were already saved, so
+the live run did not repeat those model calls.
+
+    python -m src.modules.agent.run --country DE --eval test --version v2 --engine graph
+    python -m src.lang.check --country DE --part graph

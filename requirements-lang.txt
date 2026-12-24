@@ -1,0 +1,7 @@
+# LangGraph agent (src/lang). Kept out of requirements.txt so the hosted dashboard does not install it.
+# langgraph is held below 1.3 because 1.3 needs Python 3.11.
+-r requirements.txt
+langgraph>=1.2,<1.3
+langchain-core>=1.4,<2
+langchain-ollama>=1.1,<2
+langgraph-checkpoint-sqlite>=3.1,<4

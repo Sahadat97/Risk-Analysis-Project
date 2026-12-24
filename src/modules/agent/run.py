@@ -1,9 +1,10 @@
 """Stage 3 command line.
 
     python -m src.modules.agent.run --country DE --ask "Show me BMW diesel cars"
-    python -m src.modules.agent.run --country DE --eval test [--version v1] [--backend api]   scores a task set named in the config
+    python -m src.modules.agent.run --country DE --eval test [--version v1] [--backend api] [--engine graph]   scores a task set named in the config
 Needs Ollama running with the model named in config/agent/<CC>.yaml. --backend picks how the agent reaches the tools:
-direct (in this process), api (needs `python -m src.api --country DE` running) or mcp (launches the MCP server)."""
+direct (in this process), api (needs `python -m src.api --country DE` running) or mcp (launches the MCP server).
+--engine picks the agent: loop (agent.py) or graph (the same agent in LangGraph, needs requirements-lang.txt)."""
 from __future__ import annotations
 
 import argparse
@@ -47,9 +48,9 @@ def make_tools(cfg, s: dict, backend: str, state: dict, outputs=None, cars=None,
 
 
 def build(country: str, root=None, state: dict | None = None, outputs=None, cars=None, rag=None, version: str | None = None,
-          backend: str | None = None):
+          backend: str | None = None, engine: str = "loop"):
     """`rag`: a function returning a stage 2 Rag, to share one loaded copy; by default it is loaded on first use.
-    `backend`: direct, api or mcp; by default the config's."""
+    `backend`: direct, api or mcp; by default the config's. `engine`: loop, or graph for LangGraph."""
     cfg = load_config(country, root=root)
     s = yaml.safe_load((cfg.root / "config" / "agent" / f"{cfg.country}.yaml").read_text(encoding="utf-8"))
     backend = backend or s.get("tools", {}).get("backend", "direct")
@@ -62,7 +63,13 @@ def build(country: str, root=None, state: dict | None = None, outputs=None, cars
     system = s["system_prompt"] if llm["prompt_version"] == "v1" else s[f"system_prompt_{llm['prompt_version']}"]
     if f"reminder_{llm['prompt_version']}" in s:
         llm["reminder"] = s[f"reminder_{llm['prompt_version']}"].strip()
-    agent = Agent(llm, system, tools, clean / "agent_llm_cache.jsonl", clean / "agent_log.jsonl")
+    if engine == "graph":
+        from src.lang.graph import GraphAgent
+        agent = GraphAgent(llm, system, tools, clean / "agent_graph_llm_cache.jsonl", clean / "agent_log.jsonl")
+    elif engine == "loop":
+        agent = Agent(llm, system, tools, clean / "agent_llm_cache.jsonl", clean / "agent_log.jsonl")
+    else:
+        raise KeyError(f"unknown engine {engine!r}: use loop or graph")
     agent.task_sets = s["task_sets"]
     return cfg, agent
 
@@ -101,7 +108,7 @@ def evaluate(cfg, agent: Agent, name: str = "dev") -> None:
                "stopped_at_step_limit": sum(r["run"]["stopped"] is not None for r in rows),
                "median_seconds_per_task": statistics.median(r["run"]["seconds"] for r in rows),
                "median_seconds_per_model_call": statistics.median(s["seconds"] for s in model_calls) if model_calls else None,
-               "model": agent.s["model"], "prompt_version": agent.s["prompt_version"], "backend": agent.tools.name,
+               "model": agent.s["model"], "prompt_version": agent.s["prompt_version"], "backend": agent.tools.name, "engine": agent.engine,
                "median_seconds_per_tool_call": statistics.median(s["seconds"] for s in tool_steps) if tool_steps else None}
     groups = {}
     for r in rows:
@@ -111,13 +118,13 @@ def evaluate(cfg, agent: Agent, name: str = "dev") -> None:
     names = {"dash": "Change the filters", "data": "Numbers from the listings", "find": "Module results", "ext": "Stage 1: text extraction",
              "rag": "Stage 2: document questions", "multi": "Several steps", "none": "Should decline",
              "ask": "Should ask: something is missing", "hist": "Should not ask: an earlier turn says it"}
-    tag = agent.s["prompt_version"] + ("" if agent.tools.name == "direct" else f"_{agent.tools.name}")
+    tag = agent.s["prompt_version"] + ("" if agent.tools.name == "direct" else f"_{agent.tools.name}") + ("" if agent.engine == "loop" else f"_{agent.engine}")
     out = cfg.output_dir / "agent"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"eval_{name}_{tag}.json").write_text(json.dumps(summary | {"groups": groups}, indent=2), encoding="utf-8")
     (cfg.root / "data" / "clean" / cfg.country / f"agent_answers_{name}_{tag}.json").write_text(json.dumps(rows, indent=2, default=str), encoding="utf-8")
     f = lambda pair: f"{pair[0]} of {pair[1]}"
-    lines = [f"# Stage 3: agent over the dashboard and results ({name} tasks, prompt {agent.s['prompt_version']}, tools {agent.tools.name})", "",
+    lines = [f"# Stage 3: agent over the dashboard and results ({name} tasks, prompt {agent.s['prompt_version']}, tools {agent.tools.name}{'' if agent.engine == 'loop' else ', engine ' + agent.engine})", "",
              f"{len(rows)} tasks written by an AI assistant, not checked by a person (see the task file's header). Model {summary['model']}, prompt {summary['prompt_version']}.", "",
              "| Tasks | Passed |", "| --- | --- |", *[f"| {names.get(k, k)} | {a} of {b} |" for k, (a, b) in groups.items()],
              f"| **All** | **{summary['passed']} of {len(rows)}** |", "",
@@ -144,10 +151,11 @@ def main() -> None:
     g.add_argument("--eval", metavar="SET", help="task set named in the config: dev or test")
     p.add_argument("--version", help="prompt version to use instead of the config's, such as v1")
     p.add_argument("--backend", choices=["direct", "api", "mcp"], help="how the agent reaches the tools; by default the config's")
+    p.add_argument("--engine", choices=["loop", "graph"], default="loop", help="graph: the LangGraph version")
     args = p.parse_args()
     try:
-        cfg, agent = build(args.country, version=args.version, backend=args.backend)
-    except (OSError, KeyError) as exc:
+        cfg, agent = build(args.country, version=args.version, backend=args.backend, engine=args.engine)
+    except (OSError, KeyError, ImportError) as exc:
         sys.exit(f"Cannot start the agent: {exc}")
     try:
         if args.eval:
