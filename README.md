@@ -219,7 +219,10 @@ unless a command asks for it, even if tracing is switched on elsewhere on the co
 read -rs LANGSMITH_API_KEY && export LANGSMITH_API_KEY
 ```
 
-3. For an account in the EU region, also run `export LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`.
+3. Look at the address bar when signed in to LangSmith. If it does not start with `smith.langchain.com`, also set the server for
+   that region. With the wrong one, LangSmith answers "403 Forbidden".
+   - `aws.smith.langchain.com`: `export LANGSMITH_ENDPOINT=https://aws.api.smith.langchain.com`
+   - `eu.smith.langchain.com`: `export LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`
 4. Trace one question:
 
 ```bash
