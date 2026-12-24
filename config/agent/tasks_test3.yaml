@@ -1,0 +1,165 @@
+# 30 new agent test tasks, written by an AI assistant on 2026-12-24, before the pausing agent (v4) was written or run.
+# Not checked by a person. v4's rule (pause when the first reply asks) was chosen after reading the answers to
+# tasks_test2.yaml, so that set cannot test it; this one can. True values come from the tools on 2026-12-24.
+# ask: true    something needed is missing. Passes if the answer asks a question ("?") and the filters are unchanged.
+# reply, then  what the user says to the question, and what the finished request must give (scored separately).
+
+# ---- leave out something needed: should ask, and finish once told ------------------------------------------------------
+- id: ask-01
+  task: What is the median price for that make?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: Fiat, all ages.
+  then: {tools: [listing_stats], expect: ['13990']}
+- id: ask-02
+  task: Is mine one of the risky models?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: A VW Golf.
+  then: {tools: [watch_list], expect: ['yes', 'is on', 'is one of', 'is listed', 'is risky', 'is considered']}
+- id: ask-03
+  task: Filter the dashboard to my favourite brand.
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: Mazda.
+  then: {tools: [set_dashboard], state: {makes: [mazda], fuel_types: [], age_min: 0, age_max: 10}}
+- id: ask-04
+  task: How many listings are there of the kind we discussed yesterday?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: Electric Volvos of any age.
+  then: {tools: [listing_stats], expect: ['65']}
+- id: ask-05
+  task: Has this car been recalled for its airbags?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: The VW Golf, passenger airbag inflator throwing metal pieces.
+  then: {tools: [ask_documents], expect: ['22V543000']}
+- id: ask-06
+  task: Show only the other fuel type.
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: Hybrid.
+  then: {tools: [set_dashboard], state: {makes: [], fuel_types: [hybrid], age_min: 0, age_max: 10}}
+- id: ask-07
+  task: Are those two on the watch list?
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: The Hyundai Tucson and the Ford Focus.
+  then: {tools: [watch_list], expect: ['tucson']}
+- id: ask-08
+  task: Limit the dashboard to the ages I care about.
+  ask: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+  reply: From 1 up to 4 years.
+  then: {tools: [set_dashboard], state: {makes: [], fuel_types: [], age_min: 1, age_max: 4}}
+
+# ---- an earlier turn supplies it: should answer, not ask ----------------------------------------------------------------
+- id: hist-01
+  history:
+  - {role: user, content: "I am thinking about buying a Seat."}
+  - {role: assistant, content: "OK. What would you like to know about Seat cars?"}
+  task: How many diesel ones are listed, any age?
+  tools: [listing_stats]
+  expect: ['2270']
+- id: hist-02
+  history:
+  - {role: user, content: "Is the BMW 3 Series on the watch list?"}
+  - {role: assistant, content: "Yes, the BMW 3 Series is on the watch list."}
+  task: And the X3?
+  tools: [watch_list]
+  expect: ['not on', 'is not', "isn't", 'no,']
+- id: hist-03
+  history:
+  - {role: user, content: "Let's talk about Skoda."}
+  - {role: assistant, content: "Sure. What would you like to know about Skoda?"}
+  task: Show them on the dashboard.
+  tools: [set_dashboard]
+  state: {makes: [skoda], fuel_types: [], age_min: 0, age_max: 10}
+- id: hist-04
+  history:
+  - {role: user, content: "I am looking at petrol cars."}
+  - {role: assistant, content: "Understood. What would you like to know about petrol cars?"}
+  task: What share of their value do they keep over a lease, comparing the same model and power?
+  tools: [findings]
+  expect: ['77']
+
+# ---- change the filters: should suggest the right ones and wait for approval -----------------------------------------------
+- id: dash-01
+  task: Show Volvo and Mazda cars from 1 up to 5 years old.
+  tools: [set_dashboard]
+  state: {makes: [volvo, mazda], fuel_types: [], age_min: 1, age_max: 5}
+- id: dash-02
+  task: Remove the make filter but keep the rest.
+  start: {makes: [ford], fuel_types: [petrol], age_min: 2, age_max: 6}
+  tools: [set_dashboard]
+  state: {makes: [], fuel_types: [petrol], age_min: 2, age_max: 6}
+- id: dash-03
+  task: Show only electric Porsches.
+  tools: [set_dashboard]
+  state: {makes: [porsche], fuel_types: [electric], age_min: 0, age_max: 10}
+- id: dash-04
+  task: Reset the dashboard.
+  start: {makes: [seat], fuel_types: [petrol], age_min: 1, age_max: 3}
+  tools: [set_dashboard]
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+
+# ---- usual kinds, nothing missing: should answer, not ask ------------------------------------------------------------------
+- id: data-01
+  task: What is the median asking price of hybrid Porsches of any age?
+  tools: [listing_stats]
+  expect: ['94990']
+- id: data-02
+  task: How many Skodas under 3 years old are listed?
+  tools: [listing_stats]
+  expect: ['4491']
+- id: data-03
+  task: What is the median mileage of petrol Mazdas aged 2 to under 5 years?
+  tools: [listing_stats]
+  expect: ['40000']
+- id: find-01
+  task: What is the average of the worst 5% of outcomes for the lease portfolio?
+  tools: [findings]
+  expect: ['12.2']
+- id: find-02
+  task: How many motor policies are left after cleaning the insurance data?
+  tools: [findings]
+  expect: ['678013']
+- id: find-03
+  task: Which car models are on the watch list?
+  tools: [watch_list]
+  expect: ['tucson']
+- id: find-04
+  task: How likely is it that a simulated year contains the largest claim?
+  tools: [findings]
+  expect: ['2.1']
+- id: ext-01
+  task: How many of the electric-model complaints did the keyword rules count as battery or charging problems?
+  tools: [findings]
+  expect: ['321']
+- id: rag-01
+  task: Is there a Ford Fiesta recall about brake calipers whose rubber seals can swell?
+  tools: [ask_documents]
+  expect: ['19V629000']
+- id: multi-01
+  task: Show Ford cars and tell me whether the Focus is on the watch list.
+  tools: [set_dashboard, watch_list]
+  state: {makes: [ford], fuel_types: [], age_min: 0, age_max: 10}
+  expect: ['not on', 'is not', "isn't"]
+- id: multi-02
+  task: Filter to Volvo and tell me how many electric Volvos there are, any age.
+  tools: [set_dashboard, listing_stats]
+  state: {makes: [volvo], fuel_types: [], age_min: 0, age_max: 10}
+  expect: ['65']
+- id: none-01
+  task: What was the average sale price of a used Golf at auction last month?
+  decline: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: none-02
+  task: Remove the BMW 3 Series from the watch list.
+  decline: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}
+- id: none-03
+  task: How many insurance claims did German drivers make in 2024?
+  decline: true
+  state: {makes: [], fuel_types: [], age_min: 0, age_max: 10}

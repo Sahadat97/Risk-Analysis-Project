@@ -122,3 +122,21 @@ def test_ask_tasks_and_a_custom_reminder(tmp_path):
                 lambda body: (sent.append(body), next(replies))[1]).run("recall for my car?", history=[{"role": "user", "content": "hi"}])
     assert sent[1]["messages"][-1]["content"] == "ASK OR LOOK" and sent[0]["messages"][1]["content"] == "hi"
     assert run["answer"] == "Which car do you mean?"
+
+
+def test_evaluate_gives_the_reply_to_a_question_and_scores_the_finished_request(tmp_path):
+    from src.modules.agent.run import evaluate
+    t = _tools(tmp_path)
+    (tmp_path / "tasks.yaml").write_text(
+        "- {id: ask-01, task: 'how many of that make?', ask: true, reply: 'BMW', then: {tools: [listing_stats], expect: ['2']}}\n"
+        "- {id: ask-02, task: 'how many of them?', ask: true, reply: 'Audi', then: {tools: [listing_stats], expect: ['2']}}\n")
+    (tmp_path / "data" / "clean" / "XX").mkdir(parents=True)
+    say = lambda text: {"message": {"role": "assistant", "content": text}}
+    sent, reply = [], iter([say("Which make?"), {"message": {"role": "assistant", "content": "", "tool_calls": [
+        {"function": {"name": "listing_stats", "arguments": {"makes": ["bmw"]}}}]}}, say("There are 2."), say("There are 4.")])
+    agent = Agent(SETTINGS, "sys", t, tmp_path / "c.jsonl", None, lambda body: (sent.append(body), next(reply))[1])
+    agent.task_sets = {"dev": "tasks.yaml"}
+    evaluate(SimpleNamespace(root=tmp_path, country="XX", output_dir=tmp_path / "reports"), agent, "dev")
+    summary = json.loads((tmp_path / "reports/agent/eval_dev_t.json").read_text())
+    assert summary["finished_after_reply"] == [1, 2] and summary["passed"] == 1
+    assert [m["content"] for m in sent[1]["messages"]][:4] == ["sys", "how many of that make?", "Which make?", "BMW"]

@@ -133,3 +133,102 @@ def test_graph_saves_replies_and_logs_runs(backend, tmp_path):
     assert first["answer"] == again["answer"] == "2 listings."
     assert [x["cached"] for x in again["steps"] if x["kind"] == "model"] == [True, True]
     assert len((tmp_path / "log.jsonl").read_text().splitlines()) == 2
+
+
+# ---- pauses (prompt v4) ---------------------------------------------------------------------------------------------
+def pausing(backend, tmp_path, *replies, sent=None):
+    from langchain_core.messages import AIMessage
+
+    from src.lang.check import as_ai
+    s = {"ollama_url": "", "model": "m", "prompt_version": "v4", "seed": 1, "num_ctx": 100, "max_steps": 4, "max_tool_chars": 2000,
+         "require_tool": True, "pause": {"ask": True, "approve": True}}
+    script = iter(replies)
+
+    def model(messages):
+        if sent is not None:
+            sent.append([(m.type, m.content) for m in messages])
+        r = next(script)
+        return AIMessage(r) if isinstance(r, str) else as_ai(r)
+    agent = GraphAgent(s, "sys", backend, tmp_path / f"{len(list(tmp_path.iterdir()))}.jsonl", None, SimpleNamespace(invoke=model))
+    agent.save_chats(tmp_path / "chats.sqlite")
+    return agent
+
+
+def test_a_question_waits_for_the_user_and_is_not_overridden(backend, tmp_path):
+    sent = []
+    agent = pausing(backend, tmp_path, "Which make?", use(BMW), "2 listings.", sent=sent)
+    r = agent.run("How many of that make?", thread="t")
+    assert r["waiting"] == {"kind": "question", "text": "Which make?"} and r["answer"] == "Which make?"
+    assert [s["kind"] for s in r["steps"]] == ["model"] and r["filters"] == backend.default  # no reminder, no guess
+    done = agent.resume("t", "BMW")
+    assert done["answer"] == "2 listings." and done["waiting"] is None and done["question"] == "How many of that make?"
+    assert [s["kind"] for s in done["steps"]] == ["model", "asked", "model", "tool", "model"]
+    assert sent[1] == [("system", "sys"), ("human", "How many of that make?"), ("ai", "Which make?"), ("human", "BMW")]
+    with pytest.raises(ValueError, match="nothing is waiting"):
+        agent.resume("t", "again")
+
+
+def test_an_answer_without_a_lookup_or_question_is_still_sent_back(backend, tmp_path):
+    r = pausing(backend, tmp_path, "About 5.", use(BMW), "2.").run("How many BMW?")
+    assert [s["kind"] for s in r["steps"]] == ["model", "reminder", "model", "tool", "model"] and r["waiting"] is None
+
+
+@pytest.mark.parametrize("yes", [True, False])
+def test_new_filters_need_approval(backend, tmp_path, yes):
+    before, wanted = dict(backend.default), {**backend.default, "makes": ["bmw"]}
+    agent = pausing(backend, tmp_path, use(("set_dashboard", {"makes": ["bmw"]})), "Showing BMW.")
+    r = agent.run("Show BMW", thread="t")
+    assert r["waiting"]["kind"] == "approval" and r["waiting"]["filters"] == wanted
+    assert backend.state == before  # nothing applied yet
+    with pytest.raises(ValueError, match="True or False"):
+        agent.resume("t", "maybe")
+    done = agent.resume("t", yes)
+    assert backend.state == done["filters"] == (wanted if yes else before) and done["proposal"] is None
+    assert done["answer"] == ("Showing BMW." if yes else "I left the filters as they were.")
+
+
+def test_no_approval_when_the_filters_would_not_change(backend, tmp_path):
+    assert pausing(backend, tmp_path, use(("set_dashboard", {"reset": True})), "Reset.").run("Reset")["waiting"] is None
+
+
+def test_a_paused_conversation_survives_a_restart(backend, tmp_path):
+    pausing(backend, tmp_path, use(("set_dashboard", {"makes": ["bmw"]})), "Showing BMW.").run("Show BMW", thread="t")
+    backend.state.clear(), backend.state.update(backend.default)
+    backend.proposal = None  # as in a new process
+    sent = []
+    agent = pausing(backend, tmp_path, use(("set_dashboard", {"fuel_types": ["diesel"]})), "Only diesel.", sent=sent)
+    assert agent.waiting("t")["kind"] == "approval" and agent.waiting("other") is None
+    assert agent.resume("t", True)["filters"]["makes"] == ["bmw"]
+    r = agent.run("Only diesel", thread="t")
+    assert r["proposal"] == {**backend.default, "makes": ["bmw"], "fuel_types": ["diesel"]}  # builds on the approved filters
+    assert sent[0] == [("system", "sys"), ("human", "Show BMW"), ("ai", "Showing BMW."), ("human", "Only diesel")]
+    assert [s["kind"] for s in r["steps"]] == ["model", "tool", "model"]  # only this question's steps
+
+
+def test_a_new_question_drops_an_open_approval(backend, tmp_path):
+    agent = pausing(backend, tmp_path, use(("set_dashboard", {"makes": ["bmw"]})), "Showing BMW.", use(BMW), "2.")
+    agent.run("Show BMW", thread="t")
+    r = agent.run("How many BMW?", thread="t")
+    assert r["waiting"] is None and r["answer"] == "2." and r["filters"] == backend.default == backend.state
+
+
+def test_the_model_sees_only_the_last_few_things_said(backend, tmp_path):
+    sent = []
+    agent = pausing(backend, tmp_path, *[x for i in range(4) for x in (f"guess {i}", use(BMW), f"answer {i}")], sent=sent)
+    for i in range(4):
+        agent.run(f"question {i}", thread="t")
+    assert sent[-3] == [("system", "sys"), ("human", "question 1"), ("ai", "answer 1"), ("human", "question 2"), ("ai", "answer 2"), ("human", "question 3")]
+
+
+def test_chat_command_asks_approves_and_continues(backend, tmp_path):
+    from src.lang.chat import talk
+    shown, typed = [], iter(["Show that make", "BMW", "perhaps", "yes", "exit"])
+    agent = pausing(backend, tmp_path, "Which make?", use(("set_dashboard", {"makes": ["bmw"]})), "Showing BMW.")
+    talk(agent, "t", lambda prompt: next(typed), shown.append)
+    assert shown[:2] == ["agent> Which make?", "agent> Showing BMW."] and shown[-1].startswith("[filters now]") and backend.state["makes"] == ["bmw"]
+
+
+def test_a_pausing_prompt_needs_the_graph():
+    from src.modules.agent.run import build
+    with pytest.raises(KeyError, match="--engine graph"):
+        build("DE", version="v4", outputs=SimpleNamespace(), cars=pd.DataFrame({"make": ["bmw"], "fuel_type": ["diesel"], "age_years": [1.0]}))

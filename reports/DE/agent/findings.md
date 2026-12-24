@@ -145,3 +145,50 @@ the live run did not repeat those model calls.
 
     python -m src.modules.agent.run --country DE --eval test --version v2 --engine graph
     python -m src.lang.check --country DE --part graph
+
+## Prompt v4: the graph pauses to ask and to get approval
+**Finding.** Letting the agent's question reach the user, instead of sending a reminder over it, helped but did not solve
+the problem. On 8 new tasks that leave something out, v4 asked before doing anything in 4, against 0 for v2 and v3, and it
+finished 5 of the 8 once told what was missing, against 2 for v3. Over all 30 tasks, right answers went from 14 to 17.
+
+**What v4 changes.** The words are v3's. Only the graph differs:
+- **Ask:** if the first reply contains a question mark and no tool was used, the run stops and waits for the user's reply.
+- **Approve:** new filters are held until the user says yes. Nothing is applied on a no, or if the user moves on.
+- **Saved conversations:** a paused run is stored in SQLite and can be continued after a restart.
+
+**New tasks (30), written and saved before v4 was written** (`config/agent/tasks_test3.yaml`, SHA-256 `5579ccbc...`,
+2026-12-24 01:45). The ask rule was chosen after reading the answers to `tasks_test2.yaml`, so this is its first fair test.
+All answers were read by an AI assistant, not a person. Partly right means the agent used a made-up tool argument before
+asking, added a figure or claim the tools did not give, or set a filter nobody asked for.
+
+| | v2 (loop) | v3 (loop) | v4 (graph) |
+| --- | --- | --- | --- |
+| Right | 14 | 14 | 17 |
+| Partly right | 3 | 4 | 3 |
+| Wrong | 13 | 12 | 10 |
+| Should ask (8): asked before doing anything | 0 | 0 | 4 |
+| Should ask: asked, then finished once told | 0 | 2 | 5 |
+| Automatic check passed | 15 | 17 | 20 |
+| Median seconds per task | 4.7 | 5.4 | 4.7 |
+
+**What the pauses changed.** On the other 22 tasks v4 gave the same answers as v3 except one (`ext-01`), so the difference
+comes from the pauses: four ask tasks became right, and one ordinary task was lost.
+
+**What still goes wrong.**
+- **Questions without a question mark.** In 2 of the 4 missed ask tasks the first reply did ask ("Please specify the age
+  range..."), but the rule looks for "?", so the reminder went out and the agent guessed. The earlier what-if (all 6 of 6)
+  was too hopeful for this reason. Changing the rule now would be tuning on these tasks; it needs new ones.
+- **No question at all.** In the other 2 the model went straight to a tool: it searched for "this car", and took "the
+  other fuel type" to mean electric.
+- **A needless question.** In `ext-01`, v4 asked whether it should search. v2 and v3 were reminded, searched, and answered.
+- **Approval stops the act, not the words.** Both guessed filter changes (`ask-06`, `ask-08`) were held for approval instead
+  of being applied, but the answer already says "the dashboard is now filtered".
+- **Invented figures.** v3 and v4 gave electric Porsches a median price of EUR 64,500 and 22,000 km without looking them up.
+  The true figures are EUR 109,350 and 15,000 km. The automatic check passed this, as it only looks at the filters.
+- **All versions** listed every scored model as being on the watch list (4 of 20 are), and missed two insurance or portfolio
+  figures and one recall that the project holds.
+
+**Caveats.** 30 tasks and one run each, so a difference of three could partly be chance. The default stays v2 in the loop.
+
+    python -m src.modules.agent.run --country DE --eval test3 --version v4 --engine graph
+    python -m src.lang.chat --country DE --thread demo

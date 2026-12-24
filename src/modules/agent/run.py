@@ -63,6 +63,9 @@ def build(country: str, root=None, state: dict | None = None, outputs=None, cars
     system = s["system_prompt"] if llm["prompt_version"] == "v1" else s[f"system_prompt_{llm['prompt_version']}"]
     if f"reminder_{llm['prompt_version']}" in s:
         llm["reminder"] = s[f"reminder_{llm['prompt_version']}"].strip()
+    llm["pause"] = s.get(f"pause_{llm['prompt_version']}", {})
+    if llm["pause"] and engine != "graph":
+        raise KeyError(f"prompt {llm['prompt_version']} pauses for the user, which only --engine graph can do")
     if engine == "graph":
         from src.lang.graph import GraphAgent
         agent = GraphAgent(llm, system, tools, clean / "agent_graph_llm_cache.jsonl", clean / "agent_log.jsonl")
@@ -90,6 +93,13 @@ def score(task: dict, run: dict) -> dict:
     return out
 
 
+def follow_up(agent: Agent, task: dict, run: dict) -> dict:
+    """Gives the task's reply to a question the agent asked: into the paused run, or as the next message."""
+    if run.get("waiting"):
+        return agent.resume(run["thread"], task["reply"])
+    return agent.run(task["reply"], history=[{"role": "user", "content": task["task"]}, {"role": "assistant", "content": run["answer"]}])
+
+
 def evaluate(cfg, agent: Agent, name: str = "dev") -> None:
     tasks = yaml.safe_load((cfg.root / agent.task_sets[name]).read_text(encoding="utf-8"))
     rows = []
@@ -98,6 +108,11 @@ def evaluate(cfg, agent: Agent, name: str = "dev") -> None:
         agent.tools.state.update(t.get("start", agent.tools.default))
         run = agent.run(t["task"], history=t.get("history"))
         rows.append({**t, "run": run, "score": score(t, run)})
+        if "reply" in t:  # finished only if it asked first and then did what was asked
+            rows[-1]["finished"] = False
+            if rows[-1]["score"]["passed"]:
+                rows[-1]["after"] = follow_up(agent, t, run)
+                rows[-1]["finished"] = score(t["then"], rows[-1]["after"])["passed"]
         print(f"{i}/{len(tasks)} {t['id']} {'pass' if rows[-1]['score']['passed'] else 'FAIL'}", flush=True)
     share = lambda key: (sum(r["score"][key] is True for r in rows), sum(r["score"][key] is not None for r in rows))
     model_calls = [s for r in rows for s in r["run"]["steps"] if s["kind"] == "model" and not s["cached"]]
@@ -110,6 +125,9 @@ def evaluate(cfg, agent: Agent, name: str = "dev") -> None:
                "median_seconds_per_model_call": statistics.median(s["seconds"] for s in model_calls) if model_calls else None,
                "model": agent.s["model"], "prompt_version": agent.s["prompt_version"], "backend": agent.tools.name, "engine": agent.engine,
                "median_seconds_per_tool_call": statistics.median(s["seconds"] for s in tool_steps) if tool_steps else None}
+    replied = [r for r in rows if "reply" in r]
+    if replied:
+        summary["finished_after_reply"] = (sum(r["finished"] for r in replied), len(replied))
     groups = {}
     for r in rows:
         g = groups.setdefault(r["id"].split("-")[0], [0, 0])
@@ -131,6 +149,7 @@ def evaluate(cfg, agent: Agent, name: str = "dev") -> None:
              f"- Called the expected tools: {f(summary['right_tools'])}.", f"- Left the filters as expected: {f(summary['right_filters'])}.",
              f"- Answer contained the expected fact, or declined: {f(summary['right_answer'])}.",
              f"- Tool calls rejected by the argument checks: {summary['tool_errors']} of {summary['tool_calls']}.",
+             *([f"- Asked first, then finished the request once told: {f(summary['finished_after_reply'])}."] if replied else []),
              f"- Stopped at the step limit: {summary['stopped_at_step_limit']}.",
              f"- Median seconds per task: {summary['median_seconds_per_task']:.1f}; per model call: {summary['median_seconds_per_model_call']}; "
              f"per tool call: {summary['median_seconds_per_tool_call']}.", "",

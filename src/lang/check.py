@@ -92,8 +92,8 @@ def as_plain(message: dict) -> dict:
 
 
 def outcome(run: dict) -> dict:
-    """A run record without timings and the engine's name."""
-    return {**{k: v for k, v in run.items() if k not in ("seconds", "engine")},
+    """A run record without timings, the engine's name and the graph's own fields."""
+    return {**{k: v for k, v in run.items() if k not in ("seconds", "engine", "thread", "waiting")},
             "steps": [{k: v for k, v in s.items() if k not in ("seconds", "cached")} for s in run["steps"]]}
 
 

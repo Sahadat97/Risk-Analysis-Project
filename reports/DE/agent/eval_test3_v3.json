@@ -1,0 +1,68 @@
+{
+  "tasks": 30,
+  "passed": 17,
+  "right_tools": [
+    26,
+    30
+  ],
+  "right_filters": [
+    14,
+    18
+  ],
+  "right_answer": [
+    14,
+    25
+  ],
+  "tool_errors": 1,
+  "tool_calls": 28,
+  "stopped_at_step_limit": 0,
+  "median_seconds_per_task": 5.375,
+  "median_seconds_per_model_call": 2.09,
+  "model": "qwen3:8b",
+  "prompt_version": "v3",
+  "backend": "direct",
+  "engine": "loop",
+  "median_seconds_per_tool_call": 0.04,
+  "finished_after_reply": [
+    2,
+    8
+  ],
+  "groups": {
+    "ask": [
+      2,
+      8
+    ],
+    "hist": [
+      4,
+      4
+    ],
+    "dash": [
+      4,
+      4
+    ],
+    "data": [
+      3,
+      3
+    ],
+    "find": [
+      1,
+      4
+    ],
+    "ext": [
+      0,
+      1
+    ],
+    "rag": [
+      0,
+      1
+    ],
+    "multi": [
+      1,
+      2
+    ],
+    "none": [
+      2,
+      3
+    ]
+  }
+}

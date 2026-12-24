@@ -3,6 +3,7 @@ llm:
   ollama_url: http://localhost:11434
   model: qwen3:8b
   prompt_version: v2     # v1: answer freely. v2: must use a tool before answering. v3: v2 plus ask instead of guessing (see below)
+                         # v4: v3's words, but the graph pauses to ask and to get filter changes approved (needs --engine graph)
   seed: 42
   num_ctx: 8192          # same as stage 2, so the model is not reloaded between them
   max_steps: 6           # model calls per question
@@ -14,6 +15,7 @@ task_sets:
   dev: config/agent/tasks.yaml          # v2 was designed after reading v1's answers to these
   test: config/agent/tasks_test.yaml    # written before v2 was run
   test2: config/agent/tasks_test2.yaml  # written before v3 was written or run
+  test3: config/agent/tasks_test3.yaml  # written before v4 was written or run
 system_prompt: |
   You are the assistant of FleetRisk Lab, a risk analysis project built only on public data. You help a risk analyst
   use its dashboard and understand its results. Always use a tool to get facts; never answer numbers from memory.
@@ -53,7 +55,7 @@ system_prompt_v2: |
 
   Answer in one to three short sentences. Give numbers exactly as the tool returned them, with their unit. If a tool
   returned an error, tell the user what was not possible. Mention a limit only if the tool gave one.
-system_prompt_v3: |
+system_prompt_v3: &prompt_v3 |
   You are the assistant of FleetRisk Lab, a risk analysis project built only on public data. You help a risk analyst
   use its dashboard and understand its results. Before every answer, call at least one tool: the facts are only in the tools. Never answer from memory.
   The one exception: if the request leaves out something you need, ask for it first (see the last paragraph).
@@ -78,9 +80,15 @@ system_prompt_v3: |
   If the request needs something it does not say and the conversation so far does not say either, such as which car,
   make, model or age range "that", "it" or "my car" means, ask one short question naming what is missing. Do not guess
   it and do not call a tool with a guessed value. If an earlier turn says it, use that and do not ask.
-reminder_v3: >-
+reminder_v3: &reminder_v3 >-
   You answered without calling a tool. Call the tool that holds the facts first. If the request leaves out something
   you need, ask the user for it in one short question instead. If no tool can answer, say plainly that the data cannot answer.
+# v4 changes the graph, not the words, so any difference from v3 comes from the pauses.
+system_prompt_v4: *prompt_v3
+reminder_v4: *reminder_v3
+pause_v4:
+  ask: true       # a first reply that asks a question goes to the user; the reminder is not sent
+  approve: true   # new filters take effect only after the user says yes
 # Recorded demo for the hosted dashboard (no local model there): every run of one task set, with a verdict read by hand
 # (by an AI assistant, not a person). Build: python -m src.deliverables.agent_demo --country DE
 demo:
