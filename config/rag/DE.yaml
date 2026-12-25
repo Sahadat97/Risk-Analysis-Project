@@ -27,6 +27,12 @@ embedding:
   query_prefix: "search_query: "
   batch: 64
 
+vector_store:             # where document vectors are searched
+  backend: numpy          # numpy: exact search in memory (the original). qdrant: needs requirements-vector.txt
+  path: data/clean/DE/qdrant   # qdrant local mode, on disk, no server; set url: http://localhost:6333 to use a server instead
+  collection: de_rag
+  exact: false            # true scans every vector like numpy does; false uses the faster HNSW index
+
 defences:                 # against instructions hidden in documents (src/modules/security); off until the final test has run
   mark: false             # show each document as a quotation and tell the model to follow nothing inside it
   screen: false           # remove instruction-like sentences from complaints before the model reads them

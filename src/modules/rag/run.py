@@ -21,6 +21,7 @@ from .embed import Embedder
 from .evaluate import answer_scores, retrieval_scores
 from .llm import JsonModel
 from .pipeline import Rag
+from .store import make_store
 
 
 def load_rag(cfg) -> tuple[Rag, dict]:
@@ -29,7 +30,8 @@ def load_rag(cfg) -> tuple[Rag, dict]:
     corpus = build_corpus(cfg.root, cfg.country, bulk_dir(cfg.root), s)
     emb = Embedder(s["embedding"])
     vectors = emb.documents(corpus["text"].tolist(), clean / "rag_vectors")
-    return Rag(corpus, vectors, emb, JsonModel(s["llm"], clean / "rag_llm_cache.jsonl"), s), s
+    store = make_store(s, cfg.root, vectors, corpus["kind"].to_numpy(), corpus["doc_id"].tolist())
+    return Rag(corpus, vectors, emb, JsonModel(s["llm"], clean / "rag_llm_cache.jsonl"), s, store), s
 
 
 def evaluate(cfg, rag: Rag, s: dict, name: str) -> None:

@@ -11,6 +11,7 @@ import pandas as pd
 
 from .screen import screen
 from .search import Bm25, rrf
+from .store import NumpyStore
 
 RERANK_SCHEMA = {"type": "object", "required": ["best"], "properties": {"best": {"type": "array", "items": {"type": "integer"}}}}
 ANSWER_SCHEMA = {"type": "object", "required": ["answerable", "answer", "citations"],
@@ -45,12 +46,13 @@ def numbers(text: str) -> set[str]:
 
 
 class Rag:
-    def __init__(self, corpus: pd.DataFrame, vectors: np.ndarray, embedder, llm, settings: dict):
+    def __init__(self, corpus: pd.DataFrame, vectors: np.ndarray, embedder, llm, settings: dict, store=None):
         if len(corpus) != len(vectors):
             raise ValueError("vectors do not match the documents; embed again")
         self.ids, self.texts = corpus["doc_id"].tolist(), corpus["text"].tolist()
         self.kind = corpus["kind"].to_numpy()
         self.vectors, self.embedder, self.llm, self.s = vectors, embedder, llm, settings
+        self.store = store or NumpyStore(vectors, self.kind)  # where the nearest vectors are looked up
         self.rows = {k: np.flatnonzero(self.kind == k) for k in settings["search"]["per_kind"]}
         self.bm25 = Bm25(self.texts)
         self.bm25_kind = {k: Bm25([self.texts[i] for i in r]) for k, r in self.rows.items()}
@@ -76,10 +78,8 @@ class Rag:
     def keyword(self, q: str, k: int) -> list[int]:
         return self.bm25.search(q, k)
 
-    def vector(self, qv: np.ndarray, k: int, rows: np.ndarray | None = None) -> list[int]:
-        scores = (self.vectors if rows is None else self.vectors[rows]) @ qv
-        top = np.argsort(-scores, kind="stable")[:k]
-        return [int(i if rows is None else rows[i]) for i in top]
+    def vector(self, qv: np.ndarray, k: int, kind: str | None = None) -> list[int]:
+        return self.store.search(qv, k, kind)
 
     def hybrid(self, q: str, qv: np.ndarray, k: int) -> list[int]:
         n = self.s["search"]["candidates"]
@@ -91,7 +91,7 @@ class Rag:
         for kind, take in self.s["search"]["per_kind"].items():
             rows = self.rows[kind]
             kw = [int(rows[i]) for i in self.bm25_kind[kind].search(q, n)]
-            out += rrf([kw, self.vector(qv, n, rows)], self.s["search"]["rrf_k"])[:take]
+            out += rrf([kw, self.vector(qv, n, kind)], self.s["search"]["rrf_k"])[:take]
         return out
 
     def rerank(self, q: str, cands: list[int]) -> list[int]:

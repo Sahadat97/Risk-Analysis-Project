@@ -1,0 +1,3 @@
+# Optional: Qdrant vector store (vector_store.backend: qdrant in config/rag/<CC>.yaml)
+-r requirements.txt
+qdrant-client>=1.9
